@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { apiFetch } from './api'
+import { API_URL, apiFetch } from './api'
 
 export default function CaseDetail() {
   const [showExitToast, setShowExitToast] = useState(false)
@@ -31,6 +31,28 @@ export default function CaseDetail() {
       })
       .catch((requestError) => setError(requestError.message))
   }, [])
+
+  const handleEvidenceDownload = async (evidence) => {
+    const reportId = sessionStorage.getItem('shukta_current_case_id')
+    const token = sessionStorage.getItem('shukta_auth_token')
+
+    const response = await fetch(`${API_URL}/provider/cases/${reportId}/evidence/${evidence.id}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+
+    if (!response.ok) {
+      setError('Evidence could not be downloaded.')
+      return
+    }
+
+    const blob = await response.blob()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = evidence.filename || `evidence-${evidence.id}`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
 
   const handleQuickExit = () => {
     setShowExitToast(true)
@@ -160,10 +182,10 @@ export default function CaseDetail() {
               {caseData?.evidence?.length ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                   {caseData.evidence.map((file) => (
-                    <div key={file.id} className="p-4 rounded-md bg-gray-50 border border-light-outline-variant flex flex-col items-center justify-center gap-2">
+                    <button type="button" key={file.id} onClick={() => handleEvidenceDownload(file)} className="p-4 rounded-md bg-gray-50 border border-light-outline-variant flex flex-col items-center justify-center gap-2 hover:border-light-primary">
                       <span className="material-symbols-outlined text-teal-600 text-[28px]">attachment</span>
                       <span className="text-xs text-gray-600 text-center break-all">{file.filename || file.type}</span>
-                    </div>
+                    </button>
                   ))}
                 </div>
               ) : (
