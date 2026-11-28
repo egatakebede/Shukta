@@ -1,0 +1,234 @@
+import { useState } from 'react'
+
+export default function ReportForm() {
+  const [step, setStep] = useState(1)
+  const [showExitToast, setShowExitToast] = useState(false)
+  const [loading, setLoading] = useState(false)
+
+  // Form State
+  const [formData, setFormData] = useState({
+    incident: 'online',
+    region: 'addis',
+    zone: 'bole',
+    woreda: '03',
+    description: '',
+    contactMethod: 'phone',
+    phone: '',
+    safeTime: 'Morning (9:00 AM – 12:00 PM)'
+  })
+
+  const handleQuickExit = () => {
+    setShowExitToast(true)
+    setTimeout(() => {
+      window.location.replace('https://www.google.com')
+    }, 1000)
+  }
+
+  const updateForm = (key, value) => {
+    setFormData(prev => ({ ...prev, [key]: value }))
+  }
+
+  const handleNext = async () => {
+    if (step < 4) {
+      setStep(step + 1)
+      return
+    }
+
+    setLoading(true)
+
+    // Submission integration is handled after frontend work is completed.
+    setLoading(false)
+    window.location.href = '/consent'
+  }
+
+  const renderStepContent = () => {
+    if (step === 1) {
+      return (
+        <section className="flex flex-col gap-4 animate-fade-in">
+          <h1 className="text-2xl font-bold text-light-on-surface">What happened?</h1>
+          <div className="flex flex-col gap-2">
+            {[
+              { id: 'online', title: 'Online Abuse', desc: 'Cyberbullying, threats, leaked images', icon: 'language' },
+              { id: 'physical', title: 'Physical Violence', desc: '', icon: 'shield' },
+              { id: 'harassment', title: 'Harassment', desc: 'Street, workplace', icon: 'record_voice_over' },
+              { id: 'property', title: 'Property / Inheritance', desc: '', icon: 'home' }
+            ].map((item) => (
+              <label 
+                key={item.id}
+                onClick={() => updateForm('incident', item.id)}
+                className={`min-h-[48px] p-4 rounded-lg bg-white flex items-start gap-2 cursor-pointer transition-all ${formData.incident === item.id ? 'border-2 border-light-primary' : 'border border-light-outline-variant hover:border-light-primary'}`}
+              >
+                <span className={`material-symbols-outlined text-[22px] mt-0.5 ${formData.incident === item.id ? 'text-light-primary' : 'text-light-secondary'}`}>{item.icon}</span>
+                <div className="flex-1">
+                  <div className="font-semibold text-light-on-surface">{item.title}</div>
+                  {item.desc && <div className="text-sm text-light-on-surface-variant">{item.desc}</div>}
+                </div>
+                <span className={`material-symbols-outlined text-[20px] ${formData.incident === item.id ? 'text-light-primary' : 'text-light-outline'}`}>
+                  {formData.incident === item.id ? 'radio_button_checked' : 'radio_button_unchecked'}
+                </span>
+              </label>
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    if (step === 2) {
+      return (
+        <section className="flex flex-col gap-4 animate-fade-in">
+          <h1 className="text-2xl font-bold text-light-on-surface">Where did this happen?</h1>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1">
+              <label className="text-sm font-semibold">Region</label>
+              <select value={formData.region} onChange={(e) => updateForm('region', e.target.value)} className="w-full min-h-[48px] px-4 py-3 rounded-md border border-light-outline-variant bg-white">
+                <option value="addis">Addis Ababa</option>
+                <option value="sidama">Sidama</option>
+                <option value="oromia">Oromia</option>
+                <option value="amhara">Amhara</option>
+              </select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-sm font-semibold">Zone / Sub-city</label>
+              <select value={formData.zone} onChange={(e) => updateForm('zone', e.target.value)} className="w-full min-h-[48px] px-4 py-3 rounded-md border border-light-outline-variant bg-white">
+                <option value="bole">Bole</option>
+                <option value="yeka">Yeka</option>
+                <option value="kirkos">Kirkos</option>
+              </select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-sm font-semibold">Woreda</label>
+              <select value={formData.woreda} onChange={(e) => updateForm('woreda', e.target.value)} className="w-full min-h-[48px] px-4 py-3 rounded-md border border-light-outline-variant bg-white">
+                <option value="03">Woreda 03</option>
+                <option value="05">Woreda 05</option>
+                <option value="08">Woreda 08</option>
+              </select>
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    if (step === 3) {
+      return (
+        <section className="flex flex-col gap-4 animate-fade-in">
+          <h1 className="text-2xl font-bold text-light-on-surface">Tell us what happened in your own words.</h1>
+          <textarea 
+            rows="5" 
+            value={formData.description}
+            onChange={(e) => updateForm('description', e.target.value)}
+            placeholder="Share as much or as little as you feel comfortable..." 
+            className="w-full p-4 rounded-md border border-light-outline-variant bg-white resize-none"
+          ></textarea>
+          <div className="p-6 rounded-lg border-2 border-dashed border-light-outline-variant bg-white flex flex-col items-center text-center gap-2">
+            <span className="material-symbols-outlined text-light-secondary text-[28px]">cloud_upload</span>
+            <p className="text-sm text-light-on-surface-variant">Upload screenshots, photos, or a voice note. (Optional)</p>
+            <button type="button" className="min-h-[48px] px-4 py-2 rounded-md bg-light-surface-container-low text-light-primary font-semibold text-sm">
+              Choose File
+            </button>
+          </div>
+        </section>
+      )
+    }
+
+    if (step === 4) {
+      return (
+        <section className="flex flex-col gap-4 animate-fade-in">
+          <h1 className="text-2xl font-bold text-light-on-surface">How should we contact you?</h1>
+          <div className="flex flex-col gap-2">
+            {[
+              { id: 'app', title: 'Through this app only (Anonymous)', icon: 'lock' },
+              { id: 'phone', title: 'Phone Call', icon: 'call' },
+              { id: 'sms', title: 'SMS', icon: 'sms' }
+            ].map((item) => (
+              <div key={item.id}>
+                <label 
+                  onClick={() => updateForm('contactMethod', item.id)}
+                  className={`min-h-[48px] p-4 rounded-lg bg-white flex items-center gap-2 cursor-pointer transition-all ${formData.contactMethod === item.id ? 'border-2 border-light-primary' : 'border border-light-outline-variant'}`}
+                >
+                  <input type="radio" checked={formData.contactMethod === item.id} readOnly className="w-4 h-4 text-light-primary" />
+                  <span className={`material-symbols-outlined text-[20px] ${formData.contactMethod === item.id ? 'text-light-primary' : 'text-light-secondary'}`}>{item.icon}</span>
+                  <span className="font-semibold text-light-on-surface">{item.title}</span>
+                </label>
+
+                {item.id === 'phone' && formData.contactMethod === 'phone' && (
+                  <div className="mt-2 p-4 rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-2">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-sm font-semibold">Phone Number</label>
+                      <input 
+                        type="tel" 
+                        value={formData.phone}
+                        onChange={(e) => updateForm('phone', e.target.value)}
+                        placeholder="+251 911 000 000" 
+                        className="w-full min-h-[48px] px-4 py-2 rounded-md border border-light-outline-variant bg-white"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-sm font-semibold">Safe time to call</label>
+                      <select 
+                        value={formData.safeTime} 
+                        onChange={(e) => updateForm('safeTime', e.target.value)}
+                        className="w-full min-h-[48px] px-4 py-2 rounded-md border border-light-outline-variant bg-white"
+                      >
+                        <option>Morning (9:00 AM – 12:00 PM)</option>
+                        <option>Afternoon (2:00 PM – 5:00 PM)</option>
+                        <option>Anytime</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )
+    }
+  }
+
+  return (
+    <div className="min-h-screen w-full max-w-md mx-auto flex flex-col justify-between bg-light-surface text-light-on-surface relative">
+      {showExitToast && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-light-inverse-surface text-white font-semibold text-sm shadow-lg">
+          Exiting securely...
+        </div>
+      )}
+
+      <header className="sticky top-0 z-20 bg-white border-b border-light-outline-variant px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-1">
+          <button onClick={() => step > 1 ? setStep(step - 1) : window.location.href = '/consent'} className="w-12 h-12 flex items-center justify-center rounded-md hover:bg-gray-100">
+            <span className="material-symbols-outlined text-[22px]">arrow_back</span>
+          </button>
+          <span className="font-semibold text-base">Wellness Journal</span>
+        </div>
+        <button onClick={handleQuickExit} className="flex items-center gap-1 min-h-[48px] px-3 rounded-md border border-light-outline hover:bg-gray-50">
+          <span className="material-symbols-outlined text-[18px]">close</span>
+          <span className="text-sm font-semibold">Quick Exit</span>
+        </button>
+      </header>
+
+      <div className="px-4 pt-4 pb-2 bg-white border-b border-light-outline-variant flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-semibold text-light-primary">Step {step} of 4</span>
+        </div>
+        <div className="grid grid-cols-4 gap-1">
+          {[1, 2, 3, 4].map(i => (
+            <div key={i} className={`h-1.5 rounded-full ${i <= step ? 'bg-light-primary' : 'bg-gray-200'}`} />
+          ))}
+        </div>
+      </div>
+
+      <main className="flex-1 px-4 py-6 overflow-y-auto">
+        {renderStepContent()}
+      </main>
+
+      <footer className="px-4 pb-6 pt-2 bg-light-surface">
+        <button 
+          onClick={handleNext}
+          disabled={loading}
+          className="w-full min-h-[48px] flex items-center justify-center px-6 py-3 rounded-md bg-light-primary text-white font-semibold hover:bg-light-primary-container transition-colors disabled:opacity-70"
+        >
+          {loading ? 'Submitting...' : (step === 4 ? 'Submit Report' : 'Continue')}
+        </button>
+      </footer>
+    </div>
+  )
+}
