@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Report;
+use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -53,6 +54,28 @@ class ExampleTest extends TestCase
             ->assertJsonStructure(['report_id', 'case_code', 'case_secret']);
 
         $this->assertSame(1, Report::query()->count());
+    }
+
+    public function test_provider_can_login_and_receive_a_bearer_token(): void
+    {
+        $user = User::factory()->create([
+            'role' => 'provider_staff',
+            'is_active' => true,
+        ]);
+
+        $response = $this->postJson('/api/auth/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonStructure(['token', 'user']);
+    }
+
+    public function test_provider_api_requires_authentication(): void
+    {
+        $this->getJson('/api/provider/cases')
+            ->assertUnauthorized();
     }
 
     public function test_report_can_be_submitted_with_consent(): void

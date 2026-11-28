@@ -11,8 +11,14 @@ class AdminInvitation extends Model
     use HasFactory;
 
     protected $fillable = [
-        'email', 'token_hash', 'invited_by',
-        'expires_at', 'accepted_at', 'revoked_at',
+        'email',
+        'role',
+        'organization_id',
+        'token_hash',
+        'invited_by',
+        'expires_at',
+        'accepted_at',
+        'revoked_at',
     ];
 
     protected $hidden = ['token_hash'];

@@ -84,8 +84,8 @@ export default function Welcome() {
           <a href="/form" className="w-full py-3.5 bg-light-primary text-light-on-primary rounded-lg font-semibold text-center hover:opacity-90 transition">
             Report Anonymously
           </a>
-          <a href="/signup" className="w-full py-3.5 text-light-primary font-semibold text-center hover:underline">
-            Create an account to track reports
+          <a href="/provider-login" className="w-full py-3.5 text-light-primary font-semibold text-center hover:underline">
+            Staff login
           </a>
         </div>
       </main>

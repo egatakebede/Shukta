@@ -1,9 +1,30 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { apiFetch } from './api'
 
 export default function AdminDashboard() {
   const [showExitToast, setShowExitToast] = useState(false)
   const [showInviteModal, setShowInviteModal] = useState(false)
-  const [inviteRole, setInviteRole] = useState('provider')
+  const [inviteRole, setInviteRole] = useState('provider_staff')
+  const [inviteEmail, setInviteEmail] = useState('')
+  const [inviteOrganizationId, setInviteOrganizationId] = useState('')
+  const [overview, setOverview] = useState({
+    total_reports: 0,
+    active_organizations: 0,
+    pending_invites: 0,
+    organizations: [],
+  })
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    apiFetch('/admin/overview')
+      .then(setOverview)
+      .catch((requestError) => {
+        setError(requestError.message)
+        if (requestError.message.includes('Unauthenticated')) {
+          window.location.href = '/provider-login'
+        }
+      })
+  }, [])
 
   const handleQuickExit = () => {
     setShowExitToast(true)
@@ -12,10 +33,30 @@ export default function AdminDashboard() {
     }, 1000)
   }
 
-  const handleInviteSubmit = (e) => {
+  const handleInviteSubmit = async (e) => {
     e.preventDefault()
-    alert('Invite sent securely via Supabase and Resend!')
-    setShowInviteModal(false)
+    setError(null)
+
+    try {
+      await apiFetch('/admin/invitations', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: inviteEmail,
+          role: inviteRole === 'admin' ? 'admin' : 'provider_staff',
+          organization_id: inviteRole === 'provider_staff' && inviteOrganizationId
+            ? Number(inviteOrganizationId)
+            : null,
+        }),
+      })
+      setInviteEmail('')
+      setShowInviteModal(false)
+      setOverview((current) => ({
+        ...current,
+        pending_invites: current.pending_invites + 1,
+      }))
+    } catch (requestError) {
+      setError(requestError.message)
+    }
   }
 
   return (
@@ -40,16 +81,12 @@ export default function AdminDashboard() {
               <span>Overview</span>
             </a>
             <a href="#" className="flex items-center gap-2 px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-gray-100 font-semibold text-sm">
-              <span className="material-symbols-outlined text-[20px]">history</span>
-              <span>Audit Logs</span>
-            </a>
-            <a href="#" className="flex items-center gap-2 px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-gray-100 font-semibold text-sm">
               <span className="material-symbols-outlined text-[20px]">settings</span>
               <span>Settings</span>
             </a>
           </nav>
         </div>
-        <button onClick={() => window.location.href='/provider-login'} className="flex items-center gap-2 px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-gray-100 font-semibold text-sm">
+        <button onClick={async () => { try { await apiFetch('/auth/logout', { method: 'POST', body: '{}' }) } finally { sessionStorage.clear(); window.location.href='/provider-login' } }} className="flex items-center gap-2 px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-gray-100 font-semibold text-sm">
           <span className="material-symbols-outlined text-[20px]">logout</span>
           <span>Logout</span>
         </button>
@@ -78,15 +115,15 @@ export default function AdminDashboard() {
           <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <article className="p-6 rounded-lg bg-white border border-light-outline-variant flex flex-col gap-1 shadow-sm">
               <span className="text-sm font-semibold text-gray-500">Total Reports</span>
-              <span className="text-4xl font-bold text-light-on-surface">124</span>
+              <span className="text-4xl font-bold text-light-on-surface">{overview.total_reports}</span>
             </article>
             <article className="p-6 rounded-lg bg-white border border-light-outline-variant flex flex-col gap-1 shadow-sm">
               <span className="text-sm font-semibold text-gray-500">Active NGOs</span>
-              <span className="text-4xl font-bold text-light-secondary">12</span>
+              <span className="text-4xl font-bold text-light-secondary">{overview.active_organizations}</span>
             </article>
             <article className="p-6 rounded-lg bg-white border border-light-outline-variant flex flex-col gap-1 shadow-sm">
               <span className="text-sm font-semibold text-gray-500">Pending Invites</span>
-              <span className="text-4xl font-bold text-light-primary">3</span>
+              <span className="text-4xl font-bold text-light-primary">{overview.pending_invites}</span>
             </article>
           </section>
 
@@ -105,32 +142,19 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-outline-variant">
-                  <tr>
-                    <td className="px-4 py-4 font-semibold text-light-on-surface">EWLA Sidama</td>
-                    <td className="px-4 py-4 text-sm text-gray-600">Sidama</td>
-                    <td className="px-4 py-4 text-sm text-gray-600">Available (8 slots)</td>
-                    <td className="px-4 py-4">
-                      <span className="px-2.5 py-1 rounded-full bg-green-100 text-green-800 text-xs font-semibold">Approved</span>
-                    </td>
-                    <td className="px-4 py-4 text-right">
-                      <button className="px-3 py-1.5 rounded-md border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold transition-colors">
-                        Suspend
-                      </button>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="px-4 py-4 font-semibold text-light-on-surface">Oromia Women's Legal Aid</td>
-                    <td className="px-4 py-4 text-sm text-gray-600">Oromia</td>
-                    <td className="px-4 py-4 text-sm text-gray-600">Available (5 slots)</td>
-                    <td className="px-4 py-4">
-                      <span className="px-2.5 py-1 rounded-full bg-yellow-100 text-yellow-800 text-xs font-semibold">Pending</span>
-                    </td>
-                    <td className="px-4 py-4 text-right">
-                      <button className="px-3 py-1.5 rounded-md bg-teal-600 text-white hover:bg-teal-700 text-xs font-semibold transition-colors">
-                        Approve
-                      </button>
-                    </td>
-                  </tr>
+                  {overview.organizations.map((organization) => (
+                    <tr key={organization.id}>
+                      <td className="px-4 py-4 font-semibold text-light-on-surface">{organization.name}</td>
+                      <td className="px-4 py-4 text-sm text-gray-600">{organization.region || '—'}</td>
+                      <td className="px-4 py-4 text-sm text-gray-600">—</td>
+                      <td className="px-4 py-4">
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${organization.status === 'approved' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                          {organization.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-4 text-right">—</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -152,7 +176,7 @@ export default function AdminDashboard() {
             <form onSubmit={handleInviteSubmit} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1">
                 <label className="text-sm font-semibold text-light-on-surface">Email Address</label>
-                <input type="email" required placeholder="staff@ewla.org" className="w-full px-3 py-2.5 rounded-md border border-light-outline-variant text-sm focus:outline-none focus:border-light-primary" />
+                <input type="email" required value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="staff@ewla.org" className="w-full px-3 py-2.5 rounded-md border border-light-outline-variant text-sm focus:outline-none focus:border-light-primary" />
               </div>
 
               <div className="flex flex-col gap-1">
@@ -162,24 +186,28 @@ export default function AdminDashboard() {
                   onChange={(e) => setInviteRole(e.target.value)}
                   className="w-full px-3 py-2.5 rounded-md border border-light-outline-variant text-sm focus:outline-none"
                 >
-                  <option value="provider">Provider Staff</option>
+                  <option value="provider_staff">Provider Staff</option>
                   <option value="admin">Admin</option>
                 </select>
               </div>
 
-              {inviteRole === 'provider' && (
+              {inviteRole === 'provider_staff' && (
                 <div className="flex flex-col gap-1">
                   <label className="text-sm font-semibold text-light-on-surface">Organization</label>
-                  <select className="w-full px-3 py-2.5 rounded-md border border-light-outline-variant text-sm focus:outline-none">
-                    <option>EWLA Sidama</option>
-                    <option>Addis Legal Aid</option>
-                    <option>AWSAD Safe House</option>
+                  <select value={inviteOrganizationId} onChange={(e) => setInviteOrganizationId(e.target.value)} className="w-full px-3 py-2.5 rounded-md border border-light-outline-variant text-sm focus:outline-none">
+                    <option value="">Select organization</option>
+                    {overview.organizations.map((organization) => (
+                      <option key={organization.id} value={organization.id}>{organization.name}</option>
+                    ))}
                   </select>
                 </div>
               )}
 
+              {error && (
+                <div className="rounded-md bg-light-error-container p-3 text-sm text-light-on-error-container">{error}</div>
+              )}
               <button type="submit" className="w-full py-2.5 mt-2 rounded-md bg-light-primary text-white font-semibold hover:bg-blue-700 transition-colors">
-                Send Secure Invite via Email
+                Create Invitation
               </button>
             </form>
           </div>

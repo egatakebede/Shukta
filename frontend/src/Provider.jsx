@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { supabase } from './supabaseClient'
+import { useEffect, useState } from 'react'
+import { apiFetch } from './api'
 
 export default function Provider() {
-  const [view, setView] = useState('loaded') // 'loaded', 'empty', 'loading'
+  const [view, setView] = useState('loaded')
   const [showExitToast, setShowExitToast] = useState(false)
 
   const handleQuickExit = () => {
@@ -12,16 +12,44 @@ export default function Provider() {
     }, 1000)
   }
 
+  const [cases, setCases] = useState([])
+  const [authUser, setAuthUser] = useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem('shukta_auth_user') || '{}')
+    } catch {
+      return {}
+    }
+  })
+
+  useEffect(() => {
+    apiFetch('/auth/me').then(setAuthUser).catch(() => {})
+    apiFetch('/provider/cases')
+      .then((data) => {
+        setCases(data)
+        setView(data.length ? 'loaded' : 'empty')
+      })
+      .catch(() => window.location.href = '/provider-login')
+  }, [])
+
   const handleLogout = async () => {
-    await supabase.auth.signOut()
+    try {
+      await apiFetch('/auth/logout', { method: 'POST', body: '{}' })
+    } catch {
+      // Clear local credentials even if the server logout fails.
+    }
+    sessionStorage.removeItem('shukta_auth_token')
+    sessionStorage.removeItem('shukta_auth_user')
     window.location.href = '/provider-login'
   }
 
-  const mockCases = [
-    { code: 'SHK-4821-93', type: 'Online Abuse', region: 'Sidama • Hawassa', date: 'Nov 28, 2026', status: 'Referred' },
-    { code: 'SHK-4790-14', type: 'Property / Inheritance', region: 'Sidama • Yirgalem', date: 'Nov 27, 2026', status: 'In Contact' },
-    { code: 'SHK-4612-08', type: 'Harassment', region: 'Sidama • Hawassa', date: 'Nov 24, 2026', status: 'Closed' },
-  ]
+  const mappedCases = cases.map((caseItem) => ({
+    code: caseItem.code,
+    id: caseItem.id,
+    type: caseItem.type,
+    region: caseItem.region,
+    date: caseItem.date,
+    status: caseItem.status,
+  }))
 
   return (
     <div className="min-h-screen w-full flex bg-light-surface text-light-on-surface relative font-sans">
@@ -64,26 +92,13 @@ export default function Provider() {
         {/* Top Header */}
         <header className="sticky top-0 z-20 bg-white border-b border-light-outline-variant px-6 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-sm text-light-secondary">EWLA Sidama Chapter</span>
+            <span className="font-semibold text-sm text-light-secondary">Authorized Provider Workspace</span>
           </div>
 
           <div className="flex items-center gap-4">
-            {/* State Switcher for Edge Cases */}
-            <div className="flex items-center gap-1 bg-light-surface-container rounded-md p-1">
-              {['loaded', 'empty', 'loading'].map((v) => (
-                <button 
-                  key={v}
-                  onClick={() => setView(v)}
-                  className={`px-2.5 py-1 rounded-sm font-semibold text-xs capitalize transition-colors ${view === v ? 'bg-white text-light-on-surface shadow-sm' : 'text-light-on-surface-variant hover:text-light-on-surface'}`}
-                >
-                  {v === 'loaded' ? 'Cases' : v}
-                </button>
-              ))}
-            </div>
-
             <div className="flex items-center gap-2">
               <div className="w-9 h-9 rounded-full bg-teal-100 text-teal-800 flex items-center justify-center font-bold text-sm">HB</div>
-              <span className="text-sm font-medium text-light-on-surface">Hanna Bekele</span>
+              <span className="text-sm font-medium text-light-on-surface">{authUser.name || 'Provider Staff'}</span>
             </div>
 
             <button onClick={handleQuickExit} className="flex items-center gap-1 min-h-[40px] px-3 rounded-md border border-light-outline hover:bg-gray-50 transition-colors">
@@ -126,8 +141,8 @@ export default function Provider() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-outline-variant">
-                  {mockCases.map((c) => (
-                    <tr key={c.code} onClick={() => window.location.href="/case-detail"} className="hover:bg-gray-50 cursor-pointer transition-colors">
+                  {mappedCases.map((c) => (
+                    <tr key={c.code} onClick={() => { sessionStorage.setItem('shukta_current_case_id', String(c.id)); window.location.href='/case-detail' }} className="hover:bg-gray-50 cursor-pointer transition-colors">
                       <td className="px-4 py-4 font-mono font-bold text-sm text-light-primary">{c.code}</td>
                       <td className="px-4 py-4 text-sm text-light-on-surface">{c.type}</td>
                       <td className="px-4 py-4 text-sm text-gray-500">{c.region}</td>
