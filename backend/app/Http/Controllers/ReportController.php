@@ -21,24 +21,25 @@ class ReportController extends Controller
         $data = $request->validated();
 
         $out = $this->reports->create('pwa', [
-            'language'           => $data['language'],
-            'abuse_type'         => $data['abuse_type'],
-            'age_band'           => $data['age_band'] ?? 'unknown',
-            'region'             => $data['region'] ?? null,
-            'zone'               => $data['zone'] ?? null,
-            'woreda'             => $data['woreda'] ?? null,
-            'description'        => $data['description'] ?? null,
-            'reporter_name'      => $data['reporter_name'] ?? null,
+            'language' => $data['language'],
+            'abuse_type' => $data['abuse_type'],
+            'age_band' => $data['age_band'] ?? 'unknown',
+            'region' => $data['region'] ?? null,
+            'zone' => $data['zone'] ?? null,
+            'woreda' => $data['woreda'] ?? null,
+            'description' => $data['description'] ?? null,
+            'reporter_name' => $data['reporter_name'] ?? null,
             'reporter_is_victim' => (bool) $data['reporter_is_victim'],
-            'contact_method'     => $data['contact_method'],
-            'contact_phone'      => $data['contact_phone'] ?? null,
-            'safe_time'          => $data['safe_time'],
+            'contact_method' => $data['contact_method'],
+            'contact_phone' => $data['contact_phone'] ?? null,
+            'safe_time' => $data['safe_time'],
+            'consent_given_at' => now(),
         ]);
 
         return redirect()
             ->route('reports.confirmation')
             ->with([
-                'case_code'   => $out['case_code'],
+                'case_code' => $out['case_code'],
                 'case_secret' => $out['case_secret'],
             ]);
     }
@@ -50,7 +51,7 @@ class ReportController extends Controller
         }
 
         return view('reports.confirmation', [
-            'caseCode'   => session('case_code'),
+            'caseCode' => session('case_code'),
             'caseSecret' => session('case_secret'),
         ]);
     }
