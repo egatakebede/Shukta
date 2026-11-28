@@ -1,6 +1,6 @@
 FROM composer:2 AS composer
 
-FROM php:8.3-apache AS app
+FROM php:8.4-apache AS app
 
 RUN apt-get update && apt-get install -y \
     git unzip libpq-dev libzip-dev npm \
