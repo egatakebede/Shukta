@@ -1,5 +1,11 @@
 <?php
 
+$appUrl = env('RENDER_EXTERNAL_URL') ?: env('APP_URL', 'http://localhost');
+$appUrlParts = parse_url($appUrl);
+if (! in_array($appUrlParts['scheme'] ?? '', ['http', 'https'], true) || empty($appUrlParts['host'])) {
+    $appUrl = 'http://localhost';
+}
+
 return [
 
     /*
@@ -52,7 +58,7 @@ return [
     |
     */
 
-    'url' => env('APP_URL', 'http://localhost'),
+    'url' => rtrim($appUrl, '/'),
 
     /*
     |--------------------------------------------------------------------------
