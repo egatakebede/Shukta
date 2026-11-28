@@ -33,6 +33,28 @@ class ExampleTest extends TestCase
             ->assertSee('Submit report');
     }
 
+    public function test_json_report_api_returns_case_details(): void
+    {
+        $response = $this->postJson('/api/reports', [
+            'language' => 'en',
+            'abuse_type' => 'harassment',
+            'age_band' => 'unknown',
+            'region' => 'sidama',
+            'zone' => 'hawassa',
+            'woreda' => '05',
+            'description' => 'Test API report',
+            'reporter_is_victim' => true,
+            'contact_method' => 'platform',
+            'safe_time' => 'none',
+            'consent' => true,
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonStructure(['report_id', 'case_code', 'case_secret']);
+
+        $this->assertSame(1, Report::query()->count());
+    }
+
     public function test_report_can_be_submitted_with_consent(): void
     {
         $response = $this->post(route('reports.store'), [

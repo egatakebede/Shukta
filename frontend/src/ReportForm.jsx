@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { apiFetch } from './api'
 
 export default function ReportForm() {
   const [step, setStep] = useState(1)
   const [showExitToast, setShowExitToast] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
 
   // Form State
   const [formData, setFormData] = useState({
@@ -35,10 +37,47 @@ export default function ReportForm() {
     }
 
     setLoading(true)
+    setError(null)
 
-    // Submission integration is handled after frontend work is completed.
-    setLoading(false)
-    window.location.href = '/consent'
+    const safeTime = formData.safeTime.startsWith('Morning')
+      ? 'morning'
+      : formData.safeTime.startsWith('Afternoon')
+        ? 'afternoon'
+        : 'any'
+
+    const contactMethod = formData.contactMethod === 'app'
+      ? 'platform'
+      : formData.contactMethod
+
+    try {
+      const result = await apiFetch('/reports', {
+        method: 'POST',
+        body: JSON.stringify({
+          language: 'en',
+          abuse_type: formData.incident,
+          age_band: 'unknown',
+          region: formData.region,
+          zone: formData.zone,
+          woreda: formData.woreda,
+          description: formData.description || null,
+          reporter_name: null,
+          reporter_is_victim: true,
+          contact_method: contactMethod,
+          contact_phone: contactMethod === 'call' ? formData.phone : null,
+          safe_time: safeTime,
+          consent: true,
+        }),
+      })
+
+      sessionStorage.setItem('shukta_report_id', String(result.report_id))
+      sessionStorage.setItem('shukta_case_code', result.case_code)
+      sessionStorage.setItem('shukta_case_secret', result.case_secret)
+      window.location.href = '/consent'
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setLoading(false)
+    }
   }
 
   const renderStepContent = () => {
@@ -221,6 +260,11 @@ export default function ReportForm() {
       </main>
 
       <footer className="px-4 pb-6 pt-2 bg-light-surface">
+        {error && (
+          <div className="mb-3 rounded-md bg-light-error-container p-3 text-sm text-light-on-error-container">
+            {error}
+          </div>
+        )}
         <button 
           onClick={handleNext}
           disabled={loading}
