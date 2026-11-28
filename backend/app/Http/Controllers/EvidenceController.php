@@ -21,7 +21,7 @@ class EvidenceController extends Controller
         $validated = $request->validate([
             'case_secret' => ['required', 'string'],
             'type' => ['required', 'in:screenshot,photo,voice,link,text'],
-            'file' => ['required_if:type,screenshot,photo,voice', 'nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp,pdf,mp3,m4a,wav,mp4'],
+            'file' => ['required_if:type,screenshot,photo,voice', 'nullable', 'file', 'max:10240', 'mimetypes:audio/webm,audio/ogg,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,image/jpeg,image/png,image/webp,application/pdf,video/mp4'],
             'link_url' => ['nullable', 'url', 'max:2048'],
             'text' => ['nullable', 'string', 'max:5000'],
         ]);

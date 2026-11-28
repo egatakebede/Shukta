@@ -16,6 +16,8 @@
   -webkit-font-smoothing: antialiased;
 }
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-light-primary: #2563eb;
   --color-light-on-primary: #ffffff;
@@ -35,6 +37,37 @@
   --color-light-on-error-container: #991b1b;
 }
 
+.dark {
+  --color-light-primary: #60a5fa;
+  --color-light-on-primary: #0f172a;
+  --color-light-primary-container: #1d4ed8;
+  --color-light-secondary: #94a3b8;
+  --color-light-surface: #0f172a;
+  --color-light-on-surface: #e5e7eb;
+  --color-light-on-surface-variant: #cbd5e1;
+  --color-light-surface-container-lowest: #111827;
+  --color-light-surface-container-low: #1e293b;
+  --color-light-surface-container: #334155;
+  --color-light-outline: #64748b;
+  --color-light-outline-variant: #475569;
+  --color-light-inverse-surface: #e5e7eb;
+  --color-light-inverse-on-surface: #111827;
+  --color-light-error-container: #7f1d1d;
+  --color-light-on-error-container: #fee2e2;
+}
+
+.dark .bg-white,
+.dark [class*="bg-light-surface-container-lowest"] {
+  background-color: #111827 !important;
+}
+
+.dark .border-light-outline-variant,
+.dark .border-light-outline {
+  border-color: #475569 !important;
+}
+
 html, body {
   font-family: "Inter", "Noto Sans Ethiopic", sans-serif;
+  background: var(--color-light-surface);
+  color: var(--color-light-on-surface);
 }

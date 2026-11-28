@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Models\User;
+
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Report extends Model
@@ -11,20 +14,40 @@ class Report extends Model
     use HasFactory;
 
     protected $fillable = [
-        'case_code', 'case_code_hash', 'case_secret_hash',
-        'channel', 'abuse_type', 'age_band',
-        'region', 'zone', 'woreda', 'language',
-        'description', 'reporter_name', 'reporter_is_victim',
-        'contact_method', 'contact_phone', 'safe_time',
-        'phone_hash', 'telegram_id_hash',
-        'status', 'consent_given_at', 'submitted_at', 'closed_at',
+        'reporter_id',
+        'case_code',
+        'case_code_hash',
+        'case_secret_hash',
+        'channel',
+        'abuse_type',
+        'age_band',
+        'region',
+        'zone',
+        'woreda',
+        'language',
+        'description',
+        'reporter_name',
+        'reporter_is_victim',
+        'contact_method',
+        'contact_phone',
+        'safe_time',
+        'phone_hash',
+        'telegram_id_hash',
+        'status',
+        'consent_given_at',
+        'submitted_at',
+        'closed_at',
         'retention_delete_at',
     ];
 
     protected $hidden = [
-        'case_code_hash', 'case_secret_hash',
-        'description', 'reporter_name', 'contact_phone',
-        'phone_hash', 'telegram_id_hash',
+        'case_code_hash',
+        'case_secret_hash',
+        'description',
+        'reporter_name',
+        'contact_phone',
+        'phone_hash',
+        'telegram_id_hash',
     ];
 
     protected function casts(): array
@@ -39,6 +62,11 @@ class Report extends Model
             'closed_at'           => 'datetime',
             'retention_delete_at' => 'datetime',
         ];
+    }
+
+    public function reporter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reporter_id');
     }
 
     public function consents(): HasMany

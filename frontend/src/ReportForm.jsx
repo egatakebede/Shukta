@@ -1,18 +1,24 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { API_URL } from './api'
 import { apiFetch } from './api'
+import { getLanguage, t } from './i18n'
 
 export default function ReportForm() {
   const [step, setStep] = useState(1)
+  const [lang] = useState(getLanguage)
   const [showExitToast, setShowExitToast] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [evidenceFiles, setEvidenceFiles] = useState([])
+  const [recording, setRecording] = useState(false)
+  const [recordingError, setRecordingError] = useState(null)
+  const recorderRef = useRef(null)
+  const recordingChunksRef = useRef([])
 
   // Form State
   const [formData, setFormData] = useState({
     incident: 'online',
-    region: 'addis',
+    region: 'sidama',
     zone: 'bole',
     woreda: '03',
     description: '',
@@ -26,6 +32,43 @@ export default function ReportForm() {
     setTimeout(() => {
       window.location.replace('https://www.google.com')
     }, 1000)
+  }
+
+  const startRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      setRecordingError('Voice recording is not supported by this browser.')
+      return
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const recorder = new MediaRecorder(stream)
+      recordingChunksRef.current = []
+
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) recordingChunksRef.current.push(event.data)
+      }
+
+      recorder.onstop = () => {
+        const blob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || 'audio/webm' })
+        const extension = blob.type.includes('mp4') ? 'm4a' : 'webm'
+        const file = new File([blob], `voice-note.${extension}`, { type: blob.type })
+        setEvidenceFiles((current) => [...current, file])
+        stream.getTracks().forEach((track) => track.stop())
+      }
+
+      recorderRef.current = recorder
+      recorder.start()
+      setRecording(true)
+      setRecordingError(null)
+    } catch {
+      setRecordingError('Microphone access was denied or unavailable.')
+    }
+  }
+
+  const stopRecording = () => {
+    if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
+    setRecording(false)
   }
 
   const updateForm = (key, value) => {
@@ -55,7 +98,7 @@ export default function ReportForm() {
       const result = await apiFetch('/reports', {
         method: 'POST',
         body: JSON.stringify({
-          language: 'en',
+          language: lang === 'AM' ? 'am' : lang === 'OM' ? 'om' : 'en',
           abuse_type: formData.incident,
           age_band: 'unknown',
           region: formData.region,
@@ -103,7 +146,7 @@ export default function ReportForm() {
     if (step === 1) {
       return (
         <section className="flex flex-col gap-4 animate-fade-in">
-          <h1 className="text-2xl font-bold text-light-on-surface">What happened?</h1>
+          <h1 className="text-2xl font-bold text-light-on-surface">{t(lang, 'whatHappened')}</h1>
           <div className="flex flex-col gap-2">
             {[
               { id: 'online', title: 'Online Abuse', desc: 'Cyberbullying, threats, leaked images', icon: 'language' },
@@ -138,27 +181,25 @@ export default function ReportForm() {
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
               <label className="text-sm font-semibold">Region</label>
-              <select value={formData.region} onChange={(e) => updateForm('region', e.target.value)} className="w-full min-h-[48px] px-4 py-3 rounded-md border border-light-outline-variant bg-white">
-                <option value="addis">Addis Ababa</option>
-                <option value="sidama">Sidama</option>
-                <option value="oromia">Oromia</option>
-                <option value="amhara">Amhara</option>
-              </select>
+              <input value="Sidama" readOnly className="w-full min-h-[48px] px-4 py-3 rounded-md border border-light-outline-variant bg-gray-100" />
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-sm font-semibold">Zone / Sub-city</label>
               <select value={formData.zone} onChange={(e) => updateForm('zone', e.target.value)} className="w-full min-h-[48px] px-4 py-3 rounded-md border border-light-outline-variant bg-white">
-                <option value="bole">Bole</option>
-                <option value="yeka">Yeka</option>
-                <option value="kirkos">Kirkos</option>
+                <option value="hawassa">Hawassa</option>
+                <option value="aleta_wondo">Aleta Wondo</option>
+                <option value="boricha">Boricha</option>
+                <option value="dara">Dara</option>
+                <option value="wondo_genet">Wondo Genet</option>
+                <option value="yirgalem">Yirgalem</option>
               </select>
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-sm font-semibold">Woreda</label>
               <select value={formData.woreda} onChange={(e) => updateForm('woreda', e.target.value)} className="w-full min-h-[48px] px-4 py-3 rounded-md border border-light-outline-variant bg-white">
-                <option value="03">Woreda 03</option>
-                <option value="05">Woreda 05</option>
-                <option value="08">Woreda 08</option>
+                <option value="03">Hawassa Woreda 03</option>
+                <option value="05">Hawassa Woreda 05</option>
+                <option value="08">Hawassa Woreda 08</option>
               </select>
             </div>
           </div>
@@ -169,7 +210,7 @@ export default function ReportForm() {
     if (step === 3) {
       return (
         <section className="flex flex-col gap-4 animate-fade-in">
-          <h1 className="text-2xl font-bold text-light-on-surface">Tell us what happened in your own words.</h1>
+          <h1 className="text-2xl font-bold text-light-on-surface">{t(lang, 'evidenceTitle')}</h1>
           <textarea 
             rows="5" 
             value={formData.description}
@@ -190,6 +231,19 @@ export default function ReportForm() {
                 onChange={(event) => setEvidenceFiles(Array.from(event.target.files || []))}
               />
             </label>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={recording ? stopRecording : startRecording}
+                className={`min-h-[48px] px-4 py-2 rounded-md border font-semibold text-sm ${recording ? 'border-red-300 bg-red-50 text-red-700' : 'border-light-outline-variant bg-white text-light-primary'}`}
+              >
+                <span className="material-symbols-outlined align-middle mr-1 text-[18px]">{recording ? 'stop_circle' : 'mic'}</span>
+                {recording ? 'Stop recording' : 'Record voice note'}
+              </button>
+            </div>
+            {recordingError && (
+              <p className="text-xs text-red-700">{recordingError}</p>
+            )}
             {evidenceFiles.length > 0 && (
               <p className="text-xs text-light-on-surface-variant">
                 {evidenceFiles.length} file{evidenceFiles.length === 1 ? '' : 's'} selected
@@ -301,7 +355,7 @@ export default function ReportForm() {
           disabled={loading}
           className="w-full min-h-[48px] flex items-center justify-center px-6 py-3 rounded-md bg-light-primary text-white font-semibold hover:bg-light-primary-container transition-colors disabled:opacity-70"
         >
-          {loading ? 'Submitting...' : (step === 4 ? 'Submit Report' : 'Continue')}
+          {loading ? 'Submitting...' : (step === 4 ? t(lang, 'submit') : t(lang, 'continue'))}
         </button>
       </footer>
     </div>

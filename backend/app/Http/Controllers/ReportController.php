@@ -10,6 +10,7 @@ use App\Services\Reports\ReportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class ReportController extends Controller
@@ -67,6 +68,8 @@ class ReportController extends Controller
             default => 'none',
         };
 
+        $reporter = Auth::guard('sanctum')->user();
+
         $out = $this->reports->create('pwa', [
             'language' => $data['language'] ?? 'en',
             'abuse_type' => $data['abuse_type'],
@@ -81,6 +84,7 @@ class ReportController extends Controller
             'contact_phone' => $data['contact_phone'] ?? null,
             'safe_time' => $safeTime,
             'consent_given_at' => now(),
+            'reporter_id' => $reporter?->role === 'reporter' ? $reporter->id : null,
         ]);
 
         return response()->json([

@@ -17,6 +17,7 @@ class ReportService
 
         return DB::transaction(function () use ($channel, $draft, $caseCode, $caseSecret) {
             $report = Report::create([
+                'reporter_id' => Arr::get($draft, 'reporter_id'),
                 'case_code' => $caseCode,
                 'case_code_hash' => $this->caseCodes->hash($caseCode),
                 'case_secret_hash' => $this->caseCodes->hash($caseSecret),
