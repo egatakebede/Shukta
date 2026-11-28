@@ -1,8 +1,24 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap');
+@import "tailwindcss";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@theme {
+  --color-light-primary: #2563eb;
+  --color-light-on-primary: #ffffff;
+  --color-light-primary-container: #1d4ed8;
+  --color-light-secondary: #64748b;
+  --color-light-surface: #f8fafc;
+  --color-light-on-surface: #0f172a;
+  --color-light-on-surface-variant: #475569;
+  --color-light-surface-container-lowest: #ffffff;
+  --color-light-surface-container-low: #f1f5f9;
+  --color-light-surface-container: #e2e8f0;
+  --color-light-outline: #94a3b8;
+  --color-light-outline-variant: #cbd5e1;
+  --color-light-inverse-surface: #1e293b;
+  --color-light-inverse-on-surface: #f8fafc;
+  --color-light-error-container: #fee2e2;
+  --color-light-on-error-container: #991b1b;
+}
 
 html, body {
   font-family: "Inter", "Noto Sans Ethiopic", sans-serif;
