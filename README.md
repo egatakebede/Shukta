@@ -1,4 +1,4 @@
-# Shukta (ሹክሹክታ)
+# Shukta (ሹክታ)
 **A Privacy-Conscious, Consent-Based Support and Referral Platform for Women in Ethiopia.**
 
 ## 📖 Project Overview
