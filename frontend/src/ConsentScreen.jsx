@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { apiFetch } from './api'
 
 export default function ConsentScreen() {
   const [showExitToast, setShowExitToast] = useState(false)
@@ -18,17 +19,47 @@ export default function ConsentScreen() {
     }, 1000)
   }
 
-  const handleShare = () => {
-    // Here you would normally call the Supabase RPC to save the consent.
-    // We redirect to the Confirmation screen for the demo flow.
-    window.location.href = '/confirmation'
-  }
+  const [ngos, setNgos] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
 
-  const ngos = [
-    { id: 1, name: 'EWLA Sidama', type: 'Legal Aid', region: 'Sidama', capacity: 'available' },
-    { id: 2, name: 'Addis Legal Aid', type: 'Legal Aid', region: 'Addis Ababa', capacity: 'limited' },
-    { id: 3, name: 'AWSAD Safe House', type: 'Shelter & Counseling', region: 'Addis Ababa', capacity: 'available' },
-  ]
+  useEffect(() => {
+    apiFetch('/providers')
+      .then((providers) => setNgos(providers.map((provider) => ({
+        ...provider,
+        name: provider.organization?.name || provider.name,
+        type: provider.organization?.type || provider.service_type,
+        region: provider.region || provider.organization?.region,
+      }))))
+      .catch((requestError) => setError(requestError.message))
+  }, [])
+
+  const handleShare = async () => {
+    const reportId = sessionStorage.getItem('shukta_report_id')
+    if (!reportId || !selectedNgo) {
+      setError('Your report could not be linked to this organization.')
+      return
+    }
+
+    setLoading(true)
+    setError(null)
+
+    try {
+      await apiFetch(`/reports/${reportId}/consent`, {
+        method: 'POST',
+        body: JSON.stringify({
+          provider_id: selectedNgo.id,
+          items_shown: Object.keys(shareOptions),
+          items_agreed: Object.keys(shareOptions).filter((key) => shareOptions[key]),
+        }),
+      })
+      window.location.href = '/confirmation'
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
     <div className="min-h-screen w-full max-w-md mx-auto flex flex-col justify-between bg-light-surface text-light-on-surface relative">
@@ -111,8 +142,13 @@ export default function ConsentScreen() {
             </div>
 
             <div className="flex flex-col gap-2 mt-4">
-              <button onClick={handleShare} className="w-full min-h-[48px] flex items-center justify-center px-6 py-3 rounded-md bg-light-primary text-white font-semibold hover:bg-blue-700">
-                Agree & Share
+              {error && (
+                <div className="rounded-md bg-light-error-container p-3 text-sm text-light-on-error-container">
+                  {error}
+                </div>
+              )}
+              <button onClick={handleShare} disabled={loading} className="w-full min-h-[48px] flex items-center justify-center px-6 py-3 rounded-md bg-light-primary text-white font-semibold hover:bg-blue-700 disabled:opacity-70">
+                {loading ? 'Sharing...' : 'Agree & Share'}
               </button>
               <button onClick={() => setSelectedNgo(null)} className="w-full min-h-[48px] flex items-center justify-center px-6 py-3 rounded-md text-light-primary font-semibold hover:bg-gray-100">
                 Cancel

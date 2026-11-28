@@ -3,10 +3,7 @@ import { useState } from 'react'
 export default function Confirmation() {
   const [showExitToast, setShowExitToast] = useState(false)
   const [copied, setCopied] = useState(false)
-  
-  // For the demo, we hardcode the code. 
-  // In the real app, this would be passed via state or URL from the form submission.
-  const caseCode = 'SHK-4821-93'
+  const [caseCode] = useState(() => sessionStorage.getItem('shukta_case_code') || '')
 
   const handleQuickExit = () => {
     setShowExitToast(true)
