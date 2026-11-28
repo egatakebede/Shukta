@@ -1,6 +1,11 @@
-export const API_URL = window.__SHUKTA_CONFIG__?.API_URL
+const configuredApiUrl = window.__SHUKTA_CONFIG__?.API_URL
   || import.meta.env.VITE_API_URL
-  || 'http://localhost:8000/api'
+  || 'http://localhost:8000'
+
+const normalizedApiUrl = configuredApiUrl.replace(/\/+$/, '')
+export const API_URL = /\/api$/i.test(normalizedApiUrl)
+  ? normalizedApiUrl
+  : `${normalizedApiUrl}/api`
 
 export async function apiFetch(path, options = {}) {
   const token = sessionStorage.getItem('shukta_auth_token')
