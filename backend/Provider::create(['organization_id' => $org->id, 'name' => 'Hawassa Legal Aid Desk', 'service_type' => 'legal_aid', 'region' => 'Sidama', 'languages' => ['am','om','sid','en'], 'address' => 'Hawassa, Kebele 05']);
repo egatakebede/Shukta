@@ -1,0 +1,9 @@
+[90m= [39m[34;4mApp\Models\Organization[39;24m {#7963
+    [34mname[39m: [32m"[39m[32mEWLA Sidama Branch[39m[32m"[39m,
+    [34mtype[39m: [32m"[39m[32mlegal_aid[39m[32m"[39m,
+    [34mregion[39m: [32m"[39m[32mSidama[39m[32m"[39m,
+    [34mstatus[39m: [32m"[39m[32mapproved[39m[32m"[39m,
+    [34mupdated_at[39m: [32m"[39m[32m2026-11-28 11:42:59[39m[32m"[39m,
+    [34mcreated_at[39m: [32m"[39m[32m2026-11-28 11:42:59[39m[32m"[39m,
+    [34mid[39m: [35m1[39m,
+  }
