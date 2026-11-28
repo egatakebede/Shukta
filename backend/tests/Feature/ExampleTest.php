@@ -2,8 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Models\CaseEvent;
+use App\Models\Consent;
+use App\Models\EvidenceFile;
+use App\Models\Organization;
+use App\Models\Provider;
 use App\Models\Report;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -76,6 +84,126 @@ class ExampleTest extends TestCase
     {
         $this->getJson('/api/provider/cases')
             ->assertUnauthorized();
+    }
+
+    public function test_evidence_can_be_uploaded_with_case_secret(): void
+    {
+        Storage::fake('evidence');
+
+        $submission = $this->postJson('/api/reports', [
+            'language' => 'en',
+            'abuse_type' => 'harassment',
+            'age_band' => 'unknown',
+            'description' => 'Evidence test',
+            'reporter_is_victim' => true,
+            'contact_method' => 'platform',
+            'safe_time' => 'none',
+            'consent' => true,
+        ])->assertCreated();
+
+        $reportId = $submission->json('report_id');
+        $secret = $submission->json('case_secret');
+
+        $this->post("/api/reports/{$reportId}/evidence", [
+            'case_secret' => $secret,
+            'type' => 'photo',
+            'file' => UploadedFile::fake()->image('evidence.jpg'),
+        ], ['Accept' => 'application/json'])->assertCreated()
+            ->assertJsonStructure(['evidence_id']);
+
+        $this->assertSame(1, EvidenceFile::count());
+    }
+
+    public function test_provider_cannot_access_report_without_consent(): void
+    {
+        $ownOrganization = Organization::create([
+            'name' => 'Own Organization',
+            'type' => 'ngo',
+            'status' => 'approved',
+        ]);
+        $otherOrganization = Organization::create([
+            'name' => 'Other Organization',
+            'type' => 'ngo',
+            'status' => 'approved',
+        ]);
+
+        $provider = Provider::create([
+            'organization_id' => $otherOrganization->id,
+            'name' => 'Other Provider',
+            'service_type' => 'counselling',
+            'region' => 'Sidama',
+            'languages' => ['en'],
+        ]);
+
+        $report = Report::create([
+            'case_code' => 'SHK-TEST-01',
+            'case_code_hash' => hash('sha256', 'SHK-TEST-01'),
+            'case_secret_hash' => hash('sha256', 'secret'),
+            'channel' => 'pwa',
+            'abuse_type' => 'harassment',
+            'status' => 'submitted',
+        ]);
+
+        $user = User::factory()->create([
+            'organization_id' => $ownOrganization->id,
+            'role' => 'provider_staff',
+            'is_active' => true,
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $this->getJson("/api/provider/cases/{$report->id}")
+            ->assertForbidden();
+
+        $this->assertNull($provider->deleted_at ?? null);
+    }
+
+    public function test_contact_reveal_is_logged(): void
+    {
+        $organization = Organization::create([
+            'name' => 'Audit Organization',
+            'type' => 'ngo',
+            'status' => 'approved',
+        ]);
+        $provider = Provider::create([
+            'organization_id' => $organization->id,
+            'name' => 'Audit Provider',
+            'service_type' => 'counselling',
+            'region' => 'Sidama',
+            'languages' => ['en'],
+        ]);
+        $report = Report::create([
+            'case_code' => 'SHK-AUDIT-01',
+            'case_code_hash' => hash('sha256', 'SHK-AUDIT-01'),
+            'case_secret_hash' => hash('sha256', 'secret'),
+            'channel' => 'pwa',
+            'abuse_type' => 'harassment',
+            'contact_phone' => '+251911000000',
+            'status' => 'referred',
+        ]);
+
+        Consent::create([
+            'report_id' => $report->id,
+            'organization_id' => $organization->id,
+            'provider_id' => $provider->id,
+            'items_shown' => ['phone'],
+            'items_agreed' => ['phone'],
+            'agreed_at' => now(),
+        ]);
+
+        $user = User::factory()->create([
+            'organization_id' => $organization->id,
+            'role' => 'provider_staff',
+            'is_active' => true,
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $this->postJson("/api/provider/cases/{$report->id}/reveal-contact")
+            ->assertOk()
+            ->assertJson(['phone' => '+251911000000']);
+
+        $this->assertSame(1, CaseEvent::where('event_type', 'contact_revealed')->count());
     }
 
     public function test_report_can_be_submitted_with_consent(): void

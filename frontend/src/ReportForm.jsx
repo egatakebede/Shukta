@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { API_URL } from './api'
 import { apiFetch } from './api'
 
 export default function ReportForm() {
@@ -6,6 +7,7 @@ export default function ReportForm() {
   const [showExitToast, setShowExitToast] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [evidenceFiles, setEvidenceFiles] = useState([])
 
   // Form State
   const [formData, setFormData] = useState({
@@ -68,6 +70,23 @@ export default function ReportForm() {
           consent: true,
         }),
       })
+
+      for (const file of evidenceFiles) {
+        const evidenceForm = new FormData()
+        evidenceForm.append('case_secret', result.case_secret)
+        evidenceForm.append('type', file.type.startsWith('image/') ? 'photo' : file.type.startsWith('video/') ? 'screenshot' : 'voice')
+        evidenceForm.append('file', file)
+
+        await fetch(`${API_URL}/reports/${result.report_id}/evidence`, {
+          method: 'POST',
+          body: evidenceForm,
+        }).then(async (response) => {
+          if (!response.ok) {
+            const payload = await response.json().catch(() => null)
+            throw new Error(payload?.message || 'Evidence upload failed.')
+          }
+        })
+      }
 
       sessionStorage.setItem('shukta_report_id', String(result.report_id))
       sessionStorage.setItem('shukta_case_code', result.case_code)
@@ -161,9 +180,21 @@ export default function ReportForm() {
           <div className="p-6 rounded-lg border-2 border-dashed border-light-outline-variant bg-white flex flex-col items-center text-center gap-2">
             <span className="material-symbols-outlined text-light-secondary text-[28px]">cloud_upload</span>
             <p className="text-sm text-light-on-surface-variant">Upload screenshots, photos, or a voice note. (Optional)</p>
-            <button type="button" className="min-h-[48px] px-4 py-2 rounded-md bg-light-surface-container-low text-light-primary font-semibold text-sm">
+            <label className="min-h-[48px] px-4 py-2 rounded-md bg-light-surface-container-low text-light-primary font-semibold text-sm cursor-pointer flex items-center">
               Choose File
-            </button>
+              <input
+                type="file"
+                multiple
+                accept="image/*,video/*,audio/*,.pdf"
+                className="sr-only"
+                onChange={(event) => setEvidenceFiles(Array.from(event.target.files || []))}
+              />
+            </label>
+            {evidenceFiles.length > 0 && (
+              <p className="text-xs text-light-on-surface-variant">
+                {evidenceFiles.length} file{evidenceFiles.length === 1 ? '' : 's'} selected
+              </p>
+            )}
           </div>
         </section>
       )
