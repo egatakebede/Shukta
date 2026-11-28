@@ -22,13 +22,19 @@ export default function Provider() {
   })
 
   useEffect(() => {
-    apiFetch('/auth/me').then(setAuthUser).catch(() => {})
-    apiFetch('/provider/cases')
-      .then((data) => {
-        setCases(data)
-        setView(data.length ? 'loaded' : 'empty')
-      })
-      .catch(() => window.location.href = '/provider-login')
+    const loadInbox = () => {
+      apiFetch('/auth/me').then(setAuthUser).catch(() => {})
+      apiFetch('/provider/cases')
+        .then((data) => {
+          setCases(data)
+          setView(data.length ? 'loaded' : 'empty')
+        })
+        .catch(() => window.location.href = '/provider-login')
+    }
+
+    loadInbox()
+    const intervalId = window.setInterval(loadInbox, 15000)
+    return () => window.clearInterval(intervalId)
   }, [])
 
   const handleLogout = async () => {
@@ -97,7 +103,9 @@ export default function Provider() {
 
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-full bg-teal-100 text-teal-800 flex items-center justify-center font-bold text-sm">HB</div>
+              <div className="w-9 h-9 rounded-full bg-teal-100 text-teal-800 flex items-center justify-center font-bold text-sm">
+                {(authUser.name || 'Provider Staff').split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
+              </div>
               <span className="text-sm font-medium text-light-on-surface">{authUser.name || 'Provider Staff'}</span>
             </div>
 

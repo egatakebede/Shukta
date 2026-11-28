@@ -10,6 +10,36 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    public function register(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $user = User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => $validated['password'],
+            'role' => 'reporter',
+            'is_active' => true,
+        ]);
+
+        $token = $user->createToken('shukta-reporter')->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+                'organization_id' => null,
+            ],
+        ], 201);
+    }
+
     public function login(Request $request): JsonResponse
     {
         $credentials = $request->validate([
@@ -36,6 +66,23 @@ class AuthController extends Controller
                 'organization_id' => $user->organization_id,
             ],
         ]);
+    }
+
+    public function myReports(Request $request): JsonResponse
+    {
+        $reports = $request->user()->reports()
+            ->latest('submitted_at')
+            ->get()
+            ->map(fn($report) => [
+                'id' => $report->id,
+                'case_code' => $report->case_code,
+                'type' => $report->abuse_type,
+                'region' => $report->region,
+                'status' => $report->status,
+                'date' => $report->submitted_at?->format('M j, Y'),
+            ]);
+
+        return response()->json($reports);
     }
 
     public function me(Request $request): JsonResponse

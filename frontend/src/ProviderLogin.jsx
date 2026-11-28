@@ -27,6 +27,10 @@ export default function ProviderLogin() {
         body: JSON.stringify({ email, password }),
       })
 
+      if (result.user.role === 'reporter') {
+        throw new Error('This login is for authorized staff only.')
+      }
+
       sessionStorage.setItem('shukta_auth_token', result.token)
       sessionStorage.setItem('shukta_auth_user', JSON.stringify(result.user))
 

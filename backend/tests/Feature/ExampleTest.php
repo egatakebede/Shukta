@@ -64,6 +64,77 @@ class ExampleTest extends TestCase
         $this->assertSame(1, Report::query()->count());
     }
 
+    public function test_reporter_can_register_and_receive_a_bearer_token(): void
+    {
+        $response = $this->postJson('/api/auth/register', [
+            'name' => 'Test Reporter',
+            'email' => 'reporter@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonStructure(['token', 'user']);
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'reporter@example.com',
+            'role' => 'reporter',
+        ]);
+    }
+
+    public function test_reporter_can_list_owned_reports(): void
+    {
+        $reporter = User::factory()->create([
+            'role' => 'reporter',
+            'is_active' => true,
+        ]);
+
+        Sanctum::actingAs($reporter);
+
+        $report = Report::create([
+            'reporter_id' => $reporter->id,
+            'case_code' => 'SHK-OWNER-01',
+            'case_code_hash' => hash('sha256', 'SHK-OWNER-01'),
+            'case_secret_hash' => hash('sha256', 'secret'),
+            'channel' => 'pwa',
+            'abuse_type' => 'harassment',
+            'status' => 'submitted',
+            'submitted_at' => now(),
+        ]);
+
+        $this->getJson('/api/my-reports')
+            ->assertOk()
+            ->assertJsonFragment(['case_code' => $report->case_code]);
+    }
+
+    public function test_authenticated_reporter_submission_is_owned(): void
+    {
+        $reporter = User::factory()->create([
+            'role' => 'reporter',
+            'is_active' => true,
+        ]);
+
+        Sanctum::actingAs($reporter);
+
+        $response = $this->postJson('/api/reports', [
+            'language' => 'en',
+            'abuse_type' => 'harassment',
+            'age_band' => 'unknown',
+            'description' => 'Linked report',
+            'reporter_is_victim' => true,
+            'contact_method' => 'platform',
+            'safe_time' => 'none',
+            'consent' => true,
+        ]);
+
+        $response->assertCreated();
+
+        $this->assertDatabaseHas('reports', [
+            'id' => $response->json('report_id'),
+            'reporter_id' => $reporter->id,
+        ]);
+    }
+
     public function test_provider_can_login_and_receive_a_bearer_token(): void
     {
         $user = User::factory()->create([
