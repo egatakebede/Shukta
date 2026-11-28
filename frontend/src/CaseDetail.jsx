@@ -1,9 +1,36 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { apiFetch } from './api'
 
 export default function CaseDetail() {
   const [showExitToast, setShowExitToast] = useState(false)
   const [showRevealModal, setShowRevealModal] = useState(false)
   const [isPhoneRevealed, setIsPhoneRevealed] = useState(false)
+  const [caseData, setCaseData] = useState(null)
+  const [status, setStatus] = useState('submitted')
+  const [error, setError] = useState(null)
+  const [authUser, setAuthUser] = useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem('shukta_auth_user') || '{}')
+    } catch {
+      return {}
+    }
+  })
+
+  useEffect(() => {
+    const reportId = sessionStorage.getItem('shukta_current_case_id')
+    if (!reportId) {
+      window.location.href = '/provider'
+      return
+    }
+
+    apiFetch('/auth/me').then(setAuthUser).catch(() => {})
+    apiFetch(`/provider/cases/${reportId}`)
+      .then((data) => {
+        setCaseData(data)
+        setStatus(data.status)
+      })
+      .catch((requestError) => setError(requestError.message))
+  }, [])
 
   const handleQuickExit = () => {
     setShowExitToast(true)
@@ -12,11 +39,35 @@ export default function CaseDetail() {
     }, 1000)
   }
 
-  const handleRevealConfirm = () => {
-    setIsPhoneRevealed(true)
-    setShowRevealModal(false)
-    // In a real app, this is where you would call the Supabase RPC:
-    // await supabase.rpc('reveal_case_contact', { p_report_id: 1 })
+  const handleRevealConfirm = async () => {
+    const reportId = sessionStorage.getItem('shukta_current_case_id')
+
+    try {
+      const result = await apiFetch(`/provider/cases/${reportId}/reveal-contact`, {
+        method: 'POST',
+        body: '{}',
+      })
+      setCaseData((current) => ({ ...current, phone: result.phone }))
+      setIsPhoneRevealed(true)
+      setShowRevealModal(false)
+    } catch (requestError) {
+      setError(requestError.message)
+      setShowRevealModal(false)
+    }
+  }
+
+  const handleSaveStatus = async () => {
+    const reportId = sessionStorage.getItem('shukta_current_case_id')
+
+    try {
+      await apiFetch(`/provider/cases/${reportId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      })
+      setCaseData((current) => ({ ...current, status }))
+    } catch (requestError) {
+      setError(requestError.message)
+    }
   }
 
   return (
@@ -62,7 +113,7 @@ export default function CaseDetail() {
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
               <div className="w-9 h-9 rounded-full bg-teal-100 text-teal-800 flex items-center justify-center font-bold text-sm">HB</div>
-              <span className="text-sm font-medium">Hanna Bekele</span>
+              <span className="text-sm font-medium">{authUser.name || 'Provider Staff'}</span>
             </div>
             <button onClick={handleQuickExit} className="flex items-center gap-1 min-h-[40px] px-3 rounded-md border border-light-outline hover:bg-gray-50">
               <span className="material-symbols-outlined text-[18px]">close</span>
@@ -79,8 +130,8 @@ export default function CaseDetail() {
             <section className="p-6 rounded-lg bg-white border border-light-outline-variant flex flex-col gap-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <h1 className="font-mono text-2xl font-bold text-light-primary">SHK-4821-93</h1>
-                  <span className="px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-semibold">Referred</span>
+                  <h1 className="font-mono text-2xl font-bold text-light-primary">{caseData?.code || 'Loading...'}</h1>
+                  <span className="px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-semibold">{caseData?.status || 'Loading'}</span>
                 </div>
                 <span className="text-sm text-gray-500">Nov 28, 2026</span>
               </div>
@@ -88,11 +139,11 @@ export default function CaseDetail() {
               <div className="grid grid-cols-2 gap-4 pt-4 border-t border-light-outline-variant">
                 <div>
                   <div className="text-xs font-semibold text-gray-500">Incident Type</div>
-                  <div className="font-semibold text-light-on-surface">Online Abuse</div>
+                  <div className="font-semibold text-light-on-surface">{caseData?.type || 'Loading...'}</div>
                 </div>
                 <div>
                   <div className="text-xs font-semibold text-gray-500">Region</div>
-                  <div className="font-semibold text-light-on-surface">Sidama • Hawassa</div>
+                  <div className="font-semibold text-light-on-surface">{caseData?.region || caseData?.zone || 'Not provided'}</div>
                 </div>
               </div>
             </section>
@@ -100,22 +151,24 @@ export default function CaseDetail() {
             <section className="p-6 rounded-lg bg-white border border-light-outline-variant flex flex-col gap-2 shadow-sm">
               <h2 className="text-base font-bold">Description</h2>
               <p className="text-sm text-gray-700 leading-relaxed">
-                Repeated threatening messages received over the past two weeks from an unknown account, including threats to share private photos with family members unless money is sent. Survivor requests legal guidance on documentation and protective measures.
+                {caseData?.description || 'No description was shared.'}
               </p>
             </section>
 
             <section className="p-6 rounded-lg bg-white border border-light-outline-variant flex flex-col gap-4 shadow-sm">
               <h2 className="text-base font-bold">Evidence Panel</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                <div className="p-4 rounded-md bg-gray-50 border border-light-outline-variant flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-light-primary transition-colors">
-                  <span className="material-symbols-outlined text-teal-600 text-[28px]">image</span>
-                  <span className="text-xs text-gray-600">chat_evidence_01.png</span>
+              {caseData?.evidence?.length ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                  {caseData.evidence.map((file) => (
+                    <div key={file.id} className="p-4 rounded-md bg-gray-50 border border-light-outline-variant flex flex-col items-center justify-center gap-2">
+                      <span className="material-symbols-outlined text-teal-600 text-[28px]">attachment</span>
+                      <span className="text-xs text-gray-600 text-center break-all">{file.filename || file.type}</span>
+                    </div>
+                  ))}
                 </div>
-                <div className="p-4 rounded-md bg-gray-50 border border-light-outline-variant flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-light-primary transition-colors">
-                  <span className="material-symbols-outlined text-teal-600 text-[28px]">image</span>
-                  <span className="text-xs text-gray-600">chat_evidence_02.png</span>
-                </div>
-              </div>
+              ) : (
+                <p className="text-sm text-gray-500">No evidence was shared.</p>
+              )}
             </section>
           </div>
 
@@ -127,7 +180,7 @@ export default function CaseDetail() {
               <div className="p-4 rounded-md bg-gray-50 flex flex-col gap-1">
                 <span className="text-xs font-semibold text-gray-500">Phone Number</span>
                 <span className="font-mono text-sm font-bold">
-                  {isPhoneRevealed ? '+251 911 482 197' : '+251 9•• ••• ••7'}
+                  {isPhoneRevealed ? (caseData?.phone || 'Not provided') : '•••• ••• •••'}
                 </span>
                 <span className="text-xs text-gray-500 mt-1">Safe time: Morning (9 AM – 12 PM)</span>
               </div>
@@ -145,12 +198,14 @@ export default function CaseDetail() {
 
             <section className="p-6 rounded-lg bg-white border border-light-outline-variant flex flex-col gap-4 shadow-sm">
               <h2 className="text-base font-bold">Case Status</h2>
-              <select className="w-full px-3 py-2.5 rounded-md border border-light-outline-variant text-sm focus:outline-none">
-                <option selected>Referred</option>
-                <option>In Contact</option>
-                <option>Closed</option>
+              <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full px-3 py-2.5 rounded-md border border-light-outline-variant text-sm focus:outline-none">
+                <option value="submitted">Submitted</option>
+                <option value="referred">Referred</option>
+                <option value="in_contact">In Contact</option>
+                <option value="closed">Closed</option>
               </select>
-              <button className="w-full min-h-[44px] flex items-center justify-center px-4 py-2 rounded-md bg-light-primary text-white font-semibold hover:bg-blue-700 transition-colors">
+              {error && <div className="text-sm text-red-700">{error}</div>}
+              <button onClick={handleSaveStatus} className="w-full min-h-[44px] flex items-center justify-center px-4 py-2 rounded-md bg-light-primary text-white font-semibold hover:bg-blue-700 transition-colors">
                 Save Status
               </button>
             </section>

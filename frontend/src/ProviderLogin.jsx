@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { supabase } from './supabaseClient'
+import { apiFetch } from './api'
 
 export default function ProviderLogin() {
-  const [email, setEmail] = useState('provider@ewla.com')
-  const [password, setPassword] = useState('password123')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showExitToast, setShowExitToast] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -21,18 +21,24 @@ export default function ProviderLogin() {
     setLoading(true)
     setError(null)
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    })
+    try {
+      const result = await apiFetch('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      })
 
-    setLoading(false)
+      sessionStorage.setItem('shukta_auth_token', result.token)
+      sessionStorage.setItem('shukta_auth_user', JSON.stringify(result.user))
 
-    if (error) {
-      setError(error.message)
-    } else {
-      // Redirect to the provider dashboard upon success
-      window.location.href = '/provider'
+      if (result.user.role === 'super_admin' || result.user.role === 'admin') {
+        window.location.href = '/admin'
+      } else {
+        window.location.href = '/provider'
+      }
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setLoading(false)
     }
   }
 
