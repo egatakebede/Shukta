@@ -11,6 +11,9 @@ Route::post('/auth/register', [AuthController::class, 'register'])->middleware('
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 Route::post('/auth/accept-invitation', [AuthController::class, 'acceptInvitation']);
 
+Route::post('/telegram/webhook', [\App\Http\Controllers\BotController::class, 'telegram']);
+Route::post('/ussd', [\App\Http\Controllers\BotController::class, 'ussd']);
+
 Route::get('/providers', [ProviderController::class, 'index']);
 Route::post('/reports', [ReportController::class, 'storeApi'])->middleware('throttle:20,1');
 Route::post('/reports/{report}/consent', [ReportController::class, 'consentApi'])->middleware('throttle:30,1');

@@ -9,7 +9,10 @@ use App\Models\Organization;
 use App\Models\Provider;
 use App\Models\Report;
 use App\Models\User;
+use App\Models\UssdSession;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -61,6 +64,85 @@ class ExampleTest extends TestCase
             ->assertSee('Case secret');
 
         $this->assertSame(1, Report::query()->count());
+    }
+
+    public function test_ussd_starts_with_language_and_can_submit_report(): void
+    {
+        $language = $this->postJson('/api/ussd', [
+            'sessionId' => 'ussd-test-1',
+            'phoneNumber' => '+251911111111',
+            'text' => '',
+        ]);
+
+        $language->assertOk()->assertJsonFragment(['status' => 'active']);
+        $this->assertStringContainsString('Choose a language', $language->json('response'));
+
+        $abuse = $this->postJson('/api/ussd', [
+            'sessionId' => 'ussd-test-1',
+            'phoneNumber' => '+251911111111',
+            'text' => '4',
+        ]);
+        $abuse->assertOk();
+        $this->assertStringContainsString('What happened?', $abuse->json('response'));
+
+        $location = $this->postJson('/api/ussd', [
+            'sessionId' => 'ussd-test-1',
+            'phoneNumber' => '+251911111111',
+            'text' => '4*2',
+        ]);
+        $location->assertOk();
+        $this->assertStringContainsString('Location', $location->json('response'));
+
+        $description = $this->postJson('/api/ussd', [
+            'sessionId' => 'ussd-test-1',
+            'phoneNumber' => '+251911111111',
+            'text' => '4*2*0',
+        ]);
+        $description->assertOk();
+        $this->assertStringContainsString('Describe what happened', $description->json('response'));
+
+        $contact = $this->postJson('/api/ussd', [
+            'sessionId' => 'ussd-test-1',
+            'phoneNumber' => '+251911111111',
+            'text' => '4*2*0*0',
+        ]);
+        $contact->assertOk();
+        $this->assertStringContainsString('How should we contact you?', $contact->json('response'));
+
+        $submitted = $this->postJson('/api/ussd', [
+            'sessionId' => 'ussd-test-1',
+            'phoneNumber' => '+251911111111',
+            'text' => '4*2*0*0*1',
+        ]);
+
+        $submitted->assertOk()->assertJsonPath('status', 'completed');
+        $this->assertStringContainsString('Your report was submitted', $submitted->json('response'));
+        $this->assertDatabaseHas('reports', [
+            'channel' => 'ussd',
+            'language' => 'en',
+            'abuse_type' => 'online',
+            'contact_method' => 'platform',
+            'safe_time' => 'none',
+        ]);
+
+        $this->assertSame('completed', UssdSession::query()->where('session_id', 'ussd:ussd-test-1')->firstOrFail()->status);
+    }
+
+    public function test_telegram_language_callback_advances_to_harm_type(): void
+    {
+        $response = $this->postJson('/api/telegram/webhook', [
+            'callback_query' => [
+                'id' => 'callback-1',
+                'data' => 'lang_am',
+                'message' => ['chat' => ['id' => 123456]],
+            ],
+        ]);
+
+        $response->assertOk()->assertJson(['ok' => true]);
+
+        $session = UssdSession::query()->where('session_id', 'telegram:123456')->firstOrFail();
+        $this->assertSame('am', $session->state['language']);
+        $this->assertSame(2, $session->current_step);
     }
 
     public function test_json_report_api_returns_case_details(): void
