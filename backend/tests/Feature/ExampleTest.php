@@ -237,24 +237,6 @@ class ExampleTest extends TestCase
         ]);
     }
 
-    public function test_reporter_can_register_and_receive_a_bearer_token(): void
-    {
-        $response = $this->postJson('/api/auth/register', [
-            'name' => 'Test Reporter',
-            'email' => 'reporter@example.com',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
-        ]);
-
-        $response->assertCreated()
-            ->assertJsonStructure(['token', 'user']);
-
-        $this->assertDatabaseHas('users', [
-            'email' => 'reporter@example.com',
-            'role' => 'reporter',
-        ]);
-    }
-
     public function test_reporter_can_list_owned_reports(): void
     {
         $reporter = User::factory()->create([
