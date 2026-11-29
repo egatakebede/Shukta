@@ -3,15 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use Illuminate\Http\Client\ConnectionException;
+use App\Services\PlatformEmailSender;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 
 class ReporterOtpController extends Controller
 {
+    public function __construct(private PlatformEmailSender $emailSender) {}
+
     public function register(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -159,37 +159,15 @@ class ReporterOtpController extends Controller
             return null;
         }
 
-        $apiKey = config('services.resend.key');
-        $fromEmail = config('resend.from_email');
-        if (! $apiKey || ! $fromEmail) {
-            Log::error('Reporter OTP email is not configured in Resend.');
-
-            return response()->json(['message' => 'Email verification is temporarily unavailable. Please try again later.'], 503);
-        }
-
         $code = (string) random_int(100000, 999999);
         $subject = $purpose === 'signup' ? 'Your Shukta verification code' : 'Your Shukta password reset code';
         $action = $purpose === 'signup' ? 'verify your email address' : 'reset your password';
-
-        try {
-            $response = Http::withToken($apiKey)
-                ->acceptJson()
-                ->timeout(10)
-                ->post('https://api.resend.com/emails', [
-                    'from' => $fromEmail,
-                    'to' => [$email],
-                    'subject' => $subject,
-                    'text' => "Use this code to {$action}: {$code}\n\nThis code expires in 10 minutes. If you did not request it, you can ignore this email.",
-                ]);
-        } catch (ConnectionException $exception) {
-            Log::error('Could not connect to Resend while sending a reporter OTP.', ['exception' => $exception->getMessage()]);
-
-            return response()->json(['message' => 'Could not send the email right now. Please try again later.'], 503);
-        }
-
-        if (! $response->successful()) {
-            Log::error('Resend rejected a reporter OTP email.', ['status' => $response->status()]);
-
+        $sent = $this->emailSender->send(
+            $email,
+            $subject,
+            "Use this code to {$action}: {$code}\n\nThis code expires in 10 minutes. If you did not request it, you can ignore this email.",
+        );
+        if (! $sent) {
             return response()->json(['message' => 'Could not send the email right now. Please try again later.'], 503);
         }
 

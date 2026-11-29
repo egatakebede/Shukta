@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\PlatformSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +55,22 @@ class ReporterOtpTest extends TestCase
             'email' => 'reporter@example.com',
             'purpose' => 'signup',
         ]);
+    }
+
+    public function test_reporter_registration_uses_platform_email_settings(): void
+    {
+        PlatformSetting::setValue('mail_transport', 'resend');
+        PlatformSetting::setValue('resend_api_key', 'platform-resend-key');
+        PlatformSetting::setValue('mail_from_email', 'Shukta <verified@example.com>');
+        Http::fake(['https://api.resend.com/*' => Http::response(['id' => 'email-id'], 200)]);
+
+        $this->postJson('/api/auth/register', [
+            'name' => 'Test Reporter',
+            'email' => 'reporter@example.com',
+        ])->assertOk();
+
+        Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer platform-resend-key')
+            && $request['from'] === 'Shukta <verified@example.com>');
     }
 
     public function test_reporter_can_reset_password_with_email_otp_and_existing_tokens_are_revoked(): void

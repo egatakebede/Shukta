@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import { getLanguage, setLanguage, t } from './i18n'
-import { applyTheme, getTheme } from './theme'
 
 export default function Welcome() {
   const [lang, setLang] = useState(getLanguage)
-  const [theme, setTheme] = useState(getTheme)
   const [showLangMenu, setShowLangMenu] = useState(false)
   const [showToast, setShowToast] = useState(false)
 
@@ -40,15 +38,6 @@ export default function Welcome() {
           >
             <span className="text-lg">🌐</span>
             <span className="font-semibold text-sm">{lang}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTheme(applyTheme(theme === 'dark' ? 'light' : 'dark'))}
-            className="w-12 h-12 flex items-center justify-center rounded-md border border-light-outline hover:bg-light-surface-container"
-            aria-label="Toggle light and dark mode"
-          >
-            <span className="material-symbols-outlined text-[20px]">{theme === 'dark' ? 'light_mode' : 'dark_mode'}</span>
           </button>
 
           {showLangMenu && (
