@@ -84,18 +84,6 @@ export default function ReporterAuth() {
     }
   }
 
-  const changeMode = (nextMode) => {
-    setMode(nextMode)
-    setStage('request')
-    setPassword('')
-    setPasswordConfirmation('')
-    setCode('')
-    setError(null)
-    setNotice(null)
-  }
-
-  const title = mode === 'forgot' ? t(lang, 'resetPassword') : t(lang, 'trackReports')
-
   const resendCode = async () => {
     setLoading(true)
     setError(null)
