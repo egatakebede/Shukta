@@ -10,13 +10,14 @@ use App\Models\Provider;
 use App\Models\Report;
 use App\Models\User;
 use App\Models\UssdSession;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
-use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
@@ -148,7 +149,7 @@ class ExampleTest extends TestCase
     public function test_telegram_start_sends_clickable_language_menu(): void
     {
         config(['services.telegram.bot_token' => 'test-token']);
-        \Illuminate\Support\Facades\Http::fake();
+        Http::fake();
 
         $this->postJson('/api/telegram/webhook', [
             'message' => [
@@ -157,7 +158,7 @@ class ExampleTest extends TestCase
             ],
         ])->assertOk()->assertJson(['ok' => true]);
 
-        \Illuminate\Support\Facades\Http::assertSent(function ($request) {
+        Http::assertSent(function ($request) {
             return str_ends_with($request->url(), '/sendMessage')
                 && (string) $request['chat_id'] === '123456'
                 && isset($request['reply_markup']['inline_keyboard']);
@@ -237,11 +238,37 @@ class ExampleTest extends TestCase
         ]);
     }
 
-    public function test_reporter_can_register_and_receive_a_bearer_token(): void
+    public function test_reporter_registration_requires_email_otp_verification(): void
     {
-        $response = $this->postJson('/api/auth/register', [
+        config([
+            'services.resend.key' => 'test-resend-key',
+            'resend.from_email' => 'no-reply@example.com',
+        ]);
+        $code = null;
+        Http::fake(function ($request) use (&$code) {
+            preg_match('/[0-9]{6}/', $request->data()['text'] ?? '', $matches);
+            $code = $matches[0] ?? null;
+
+            return Http::response(['id' => 'email-id'], 200);
+        });
+
+        $this->postJson('/api/auth/register', [
             'name' => 'Test Reporter',
             'email' => 'reporter@example.com',
+        ])->assertOk()
+            ->assertJsonMissingPath('token');
+
+        $this->assertNotNull($code);
+        $this->assertDatabaseMissing('users', ['email' => 'reporter@example.com']);
+        $this->assertDatabaseHas('reporter_email_otps', [
+            'email' => 'reporter@example.com',
+            'purpose' => 'signup',
+        ]);
+
+        $response = $this->postJson('/api/auth/register/verify', [
+            'name' => 'Test Reporter',
+            'email' => 'reporter@example.com',
+            'code' => $code,
             'password' => 'password123',
             'password_confirmation' => 'password123',
         ]);
@@ -253,6 +280,78 @@ class ExampleTest extends TestCase
             'email' => 'reporter@example.com',
             'role' => 'reporter',
         ]);
+        $this->assertNotNull(User::query()->where('email', 'reporter@example.com')->firstOrFail()->email_verified_at);
+    }
+
+    public function test_reporter_can_reset_password_with_email_otp(): void
+    {
+        config([
+            'services.resend.key' => 'test-resend-key',
+            'resend.from_email' => 'no-reply@example.com',
+        ]);
+        $reporter = User::factory()->create([
+            'email' => 'reporter@example.com',
+            'role' => 'reporter',
+            'is_active' => true,
+        ]);
+        $reporter->createToken('existing-session');
+        $code = null;
+        Http::fake(function ($request) use (&$code) {
+            preg_match('/[0-9]{6}/', $request->data()['text'] ?? '', $matches);
+            $code = $matches[0] ?? null;
+
+            return Http::response(['id' => 'email-id'], 200);
+        });
+
+        $this->postJson('/api/auth/forgot-password', [
+            'email' => $reporter->email,
+        ])->assertOk();
+
+        $this->assertNotNull($code);
+        $this->postJson('/api/auth/reset-password', [
+            'email' => $reporter->email,
+            'code' => $code,
+            'password' => 'new-password-123',
+            'password_confirmation' => 'new-password-123',
+        ])->assertOk();
+
+        $reporter->refresh();
+        $this->assertTrue(Hash::check('new-password-123', $reporter->password));
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+        $this->assertDatabaseMissing('reporter_email_otps', [
+            'email' => $reporter->email,
+            'purpose' => 'password_reset',
+        ]);
+    }
+
+    public function test_reporter_otp_cannot_be_used_after_expiration(): void
+    {
+        config([
+            'services.resend.key' => 'test-resend-key',
+            'resend.from_email' => 'no-reply@example.com',
+        ]);
+        Http::fake(function ($request) {
+            return Http::response(['id' => 'email-id'], 200);
+        });
+
+        $this->postJson('/api/auth/register', [
+            'name' => 'Test Reporter',
+            'email' => 'reporter@example.com',
+        ])->assertOk();
+
+        DB::table('reporter_email_otps')
+            ->where('email', 'reporter@example.com')
+            ->update(['expires_at' => now()->subMinute()]);
+
+        $this->postJson('/api/auth/register/verify', [
+            'name' => 'Test Reporter',
+            'email' => 'reporter@example.com',
+            'code' => '000000',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertUnprocessable();
+
+        $this->assertDatabaseMissing('users', ['email' => 'reporter@example.com']);
     }
 
     public function test_reporter_can_list_owned_reports(): void

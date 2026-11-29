@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BotController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\ReportController;
@@ -15,8 +16,8 @@ Route::post('/auth/login', [AuthController::class, 'login'])->middleware('thrott
 Route::post('/auth/accept-invitation', [AuthController::class, 'acceptInvitation'])->middleware('throttle:10,1');
 Route::get('/translations', [AdminController::class, 'translations']);
 
-Route::post('/telegram/webhook', [\App\Http\Controllers\BotController::class, 'telegram']);
-Route::post('/ussd', [\App\Http\Controllers\BotController::class, 'ussd']);
+Route::post('/telegram/webhook', [BotController::class, 'telegram']);
+Route::post('/ussd', [BotController::class, 'ussd']);
 
 Route::get('/providers', [ProviderController::class, 'index']);
 Route::post('/reports', [ReportController::class, 'storeApi'])->middleware('throttle:20,1');
