@@ -5,9 +5,13 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReporterOtpController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+Route::post('/auth/register', [ReporterOtpController::class, 'register'])->middleware('throttle:5,1');
+Route::post('/auth/register/verify', [ReporterOtpController::class, 'verifyRegistration'])->middleware('throttle:10,1');
+Route::post('/auth/forgot-password', [ReporterOtpController::class, 'forgotPassword'])->middleware('throttle:5,1');
+Route::post('/auth/reset-password', [ReporterOtpController::class, 'resetPassword'])->middleware('throttle:10,1');
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 Route::post('/auth/accept-invitation', [AuthController::class, 'acceptInvitation']);
 
