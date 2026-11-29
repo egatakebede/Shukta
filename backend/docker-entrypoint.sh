@@ -15,6 +15,11 @@ if [ "${DB_CONNECTION:-pgsql}" = "pgsql" ] && [ -z "${DB_HOST:-}" ] && [ -n "${D
   export DB_SSLMODE="$(php -r '$u=parse_url(getenv("DB_URL")); parse_str($u["query"] ?? "", $q); echo $q["sslmode"] ?? "require";')"
 fi
 
+if [ -z "${APP_KEY:-}" ]; then
+  php artisan key:generate --force
+  export APP_KEY="$(grep '^APP_KEY=' .env 2>/dev/null | cut -d= -f2-)"
+fi
+
 php artisan config:clear
 php artisan cache:clear
 php artisan migrate --force

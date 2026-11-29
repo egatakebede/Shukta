@@ -1,8 +1,14 @@
 const configuredApiUrl = window.__SHUKTA_CONFIG__?.API_URL
   || import.meta.env.VITE_API_URL
-  || 'http://localhost:8000'
 
-const normalizedApiUrl = configuredApiUrl.replace(/\/+$/, '')
+const isProductionBrowser = window.location.protocol === 'https:'
+const apiUrlFromConfig = configuredApiUrl?.trim()
+const usableApiUrl = apiUrlFromConfig
+  && !(isProductionBrowser && /^https?:\/\/localhost(?::\d+)?/i.test(apiUrlFromConfig))
+  ? apiUrlFromConfig
+  : (isProductionBrowser ? 'https://shukta-api.onrender.com/api' : 'http://localhost:8000/api')
+
+const normalizedApiUrl = usableApiUrl.replace(/\/+$/, '')
 export const API_URL = /\/api$/i.test(normalizedApiUrl)
   ? normalizedApiUrl
   : `${normalizedApiUrl}/api`
