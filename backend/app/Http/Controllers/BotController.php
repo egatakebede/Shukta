@@ -48,6 +48,8 @@ class BotController extends Controller
 
         if ($text === '/start') {
             $this->resetSession('telegram:' . $chatId, 'telegram:' . $chatId);
+            $this->sendTelegramMenu('telegram:' . $chatId, $this->telegramLanguageMenu());
+            return response()->json(['ok' => true]);
         }
 
         $session = $this->session('telegram:' . $chatId, 'telegram:' . $chatId);

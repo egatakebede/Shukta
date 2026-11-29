@@ -145,6 +145,25 @@ class ExampleTest extends TestCase
         $this->assertSame(2, $session->current_step);
     }
 
+    public function test_telegram_start_sends_clickable_language_menu(): void
+    {
+        config(['services.telegram.bot_token' => 'test-token']);
+        \Illuminate\Support\Facades\Http::fake();
+
+        $this->postJson('/api/telegram/webhook', [
+            'message' => [
+                'text' => '/start',
+                'chat' => ['id' => 123456],
+            ],
+        ])->assertOk()->assertJson(['ok' => true]);
+
+        \Illuminate\Support\Facades\Http::assertSent(function ($request) {
+            return str_ends_with($request->url(), '/sendMessage')
+                && (string) $request['chat_id'] === '123456'
+                && isset($request['reply_markup']['inline_keyboard']);
+        });
+    }
+
     public function test_json_report_api_returns_case_details(): void
     {
         $response = $this->postJson('/api/reports', [
