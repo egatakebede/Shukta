@@ -11,7 +11,13 @@ class AuditLog extends Model
     use HasFactory;
 
     protected $fillable = [
-        'actor_id', 'action', 'subject_type', 'subject_id', 'ip_hash',
+        'actor_id',
+        'actor_email',
+        'action',
+        'subject_type',
+        'subject_id',
+        'case_code',
+        'ip_hash',
     ];
 
     public function actor(): BelongsTo

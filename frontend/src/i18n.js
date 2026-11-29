@@ -1,3 +1,5 @@
+import { API_URL } from './api'
+
 const translations = {
   EN: {
     brand: 'Wellness Journal',
@@ -133,6 +135,35 @@ const translations = {
   },
 }
 
+let globalOverrides = {}
+
+export async function loadGlobalTranslations() {
+  try {
+    const response = await fetch(`${API_URL}/translations`, {
+      signal: AbortSignal.timeout(3000),
+    })
+    if (!response.ok) {
+      throw new Error(`Could not load translation overrides (${response.status}).`)
+    }
+
+    const overrides = await response.json()
+    globalOverrides = Object.fromEntries(
+      Object.entries(overrides).flatMap(([language, dictionary]) => {
+        if (!translations[language] || !dictionary || typeof dictionary !== 'object' || Array.isArray(dictionary)) {
+          return []
+        }
+
+        const validEntries = Object.entries(dictionary).filter(([key, value]) => (
+          Object.hasOwn(translations[language], key) && typeof value === 'string'
+        ))
+        return validEntries.length ? [[language, Object.fromEntries(validEntries)]] : []
+      }),
+    )
+  } catch (error) {
+    console.error('Global translations could not be loaded; using bundled translations.', error)
+  }
+}
+
 export function getLanguage() {
   const saved = sessionStorage.getItem('shukta_language')
   return translations[saved] ? saved : 'EN'
@@ -145,5 +176,5 @@ export function setLanguage(language) {
 }
 
 export function t(language, key) {
-  return translations[language]?.[key] || translations.EN[key] || key
+  return globalOverrides[language]?.[key] || translations[language]?.[key] || translations.EN[key] || key
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CaseEvent;
 use App\Models\Consent;
 use App\Models\EvidenceFile;
+use App\Models\Organization;
 use App\Models\Report;
 use App\Services\Cases\CaseCodeService;
 use Illuminate\Http\JsonResponse;
@@ -108,7 +109,15 @@ class EvidenceController extends Controller
         $user = $request->user();
 
         abort_unless($evidence->report_id === $report->id, 404);
-        abort_unless($user->organization_id, 403);
+        abort_unless($user->role === 'provider_staff' && $user->is_active && $user->organization_id, 403);
+        abort_unless(
+            Organization::query()
+                ->whereKey($user->organization_id)
+                ->where('status', 'approved')
+                ->exists(),
+            403,
+            'Your organization is not currently approved.'
+        );
 
         $consent = Consent::query()
             ->where('report_id', $report->id)
