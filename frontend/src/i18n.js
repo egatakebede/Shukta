@@ -1,3 +1,5 @@
+import { API_URL } from './api'
+
 const translations = {
   EN: {
     brand: 'Wellness Journal',
@@ -39,6 +41,7 @@ const translations = {
     providerLogin: 'Provider Login', providerLoginSubtitle: 'For authorized NGO staff only.', supportingSafely: 'Supporting women safely.', providerPortal: 'Wellness Journal Provider Portal', providerDescription: 'Authorized NGO staff and administrators can access their secure case dashboard here.',
     emailAddress: 'Email Address', password: 'Password', login: 'Log In', authenticating: 'Authenticating...', backPublic: '← Back to Public Form',
     trackReports: 'Track reports', signUp: 'Sign Up', name: 'Name', email: 'Email', confirmPassword: 'Confirm Password', createAccount: 'Create Account', pleaseWait: 'Please wait...', continueAnonymous: 'Continue anonymously',
+    sendCode: 'Send code', verificationCode: 'Email verification code', resendCode: 'Resend code', forgotPassword: 'Forgot password?', backToLogin: 'Back to login', resetPassword: 'Reset password', newPassword: 'New password',
     signupSafety: 'Using an email helps you track your case, but anyone with access to your email may see messages from us. We use a neutral sender name. For maximum safety, report anonymously.',
     acceptInvitation: 'Accept invitation', acceptInvitationSubtitle: 'Create your account password.', invitationMissing: 'Invitation token is missing.', fullName: 'Full name', creatingAccount: 'Creating account...'
   },
@@ -82,6 +85,7 @@ const translations = {
     providerLogin: 'የአገልግሎት ሰጪ መግቢያ', providerLoginSubtitle: 'ለተፈቀደላቸው የNGO ሰራተኞች ብቻ።', supportingSafely: 'ሴቶችን ደህንነታቸው ተጠብቆ መደገፍ።', providerPortal: 'የWellness Journal አገልግሎት ሰጪ ፖርታል', providerDescription: 'የተፈቀዱ የNGO ሰራተኞች እና አስተዳዳሪዎች ደህንነታቸው የተጠበቀ የጉዳይ ዳሽቦርዳቸውን እዚህ ማግኘት ይችላሉ።',
     emailAddress: 'ኢሜይል አድራሻ', password: 'የይለፍ ቃል', login: 'ግባ', authenticating: 'በመረጋገጥ ላይ...', backPublic: '← ወደ አደራሽ ቅጽ ተመለስ',
     trackReports: 'ሪፖርቶችን ተከታተል', signUp: 'መዝገብ', name: 'ስም', email: 'ኢሜይል', confirmPassword: 'የይለፍ ቃል ያረጋግጡ', createAccount: 'መለያ ፍጠር', pleaseWait: 'እባክዎ ይጠብቁ...', continueAnonymous: 'በስም ሳይገለጹ ይቀጥሉ',
+    sendCode: 'ኮድ ላክ', verificationCode: 'የኢሜይል ማረጋገጫ ኮድ', resendCode: 'ኮዱን እንደገና ላክ', forgotPassword: 'የይለፍ ቃል ረሱ?', backToLogin: 'ወደ መግቢያ ተመለስ', resetPassword: 'የይለፍ ቃል ዳግም አስጀምር', newPassword: 'አዲስ የይለፍ ቃል',
     signupSafety: 'ኢሜይል መጠቀም ጉዳይዎን እንዲከታተሉ ይረዳል፣ ነገር ግን ኢሜይልዎን የሚያገኘ ማንኛውም ሰው መልዕክቶቻችንን ሊያይ ይችላል። ለከፍተኛ ደህንነት በስም ሳይገለጹ ያስገቡ።',
     acceptInvitation: 'ግብዣን ተቀበል', acceptInvitationSubtitle: 'የመለያ ይለፍ ቃልዎን ፍጠሩ።', invitationMissing: 'የግብዣ ማስረጃ የለም።', fullName: 'ሙሉ ስም', creatingAccount: 'መለያ እየተፈጠረ ነው...'
   },
@@ -125,9 +129,39 @@ const translations = {
     providerLogin: 'Seensa Hojjetaa Dhaabbataa', providerLoginSubtitle: 'Hojjettoota NGO hayyamaman qofaaf.', supportingSafely: 'Dubartoota nagayaan gargaaruu.', providerPortal: 'Portaalii Dhaabbataa Wellness Journal', providerDescription: 'Hojjettoonni NGO fi bulchitootni hayyamaman daashboordii dhimma isaanii nagayaan eegdame dhageenyaan argachuu danda’u.',
     emailAddress: 'Teessoo imeelii', password: 'Jecha icciitii', login: 'Seeni', authenticating: 'Mirkannee jira...', backPublic: '← Gara Gabaasaa Seensaa Deebi’i',
     trackReports: 'Gabaasota hordofi', signUp: 'Galmaa’i', name: 'Maqaa', email: 'Imeeli', confirmPassword: 'Jecha icciitii mirkaneessi', createAccount: 'Herrega Uumi', pleaseWait: 'Mee eegi...', continueAnonymous: 'Maqaa malee itti fufi',
+    sendCode: 'Koodii ergi', verificationCode: 'Koodii mirkaneessaa imeelii', resendCode: 'Koodii irra deebi’ii ergi', forgotPassword: 'Jecha icciitii dagattee?', backToLogin: 'Gara seensaatti deebi’i', resetPassword: 'Jecha icciitii haaromsi', newPassword: 'Jecha icciitii haaraa',
     signupSafety: 'Imeelii fayyadamuun dhimma kee hordofuuf si gargaara; garuu namni imeeli kee argatu ergaa keenya arguu danda’a. Nageenya olaanaaaf maqaa malee gabaasi.',
     acceptInvitation: 'Affeerraa fudhadhu', acceptInvitationSubtitle: 'Jecha icciitii herrega keetiif uumi.', invitationMissing: 'Tokkeen affeerraa hin jiru.', fullName: 'Maqaa guutuu', creatingAccount: 'Herrega uumaa jira...'
   },
+}
+
+let globalOverrides = {}
+
+export async function loadGlobalTranslations() {
+  try {
+    const response = await fetch(`${API_URL}/translations`, {
+      signal: AbortSignal.timeout(3000),
+    })
+    if (!response.ok) {
+      throw new Error(`Could not load translation overrides (${response.status}).`)
+    }
+
+    const overrides = await response.json()
+    globalOverrides = Object.fromEntries(
+      Object.entries(overrides).flatMap(([language, dictionary]) => {
+        if (!translations[language] || !dictionary || typeof dictionary !== 'object' || Array.isArray(dictionary)) {
+          return []
+        }
+
+        const validEntries = Object.entries(dictionary).filter(([key, value]) => (
+          Object.hasOwn(translations[language], key) && typeof value === 'string'
+        ))
+        return validEntries.length ? [[language, Object.fromEntries(validEntries)]] : []
+      }),
+    )
+  } catch (error) {
+    console.error('Global translations could not be loaded; using bundled translations.', error)
+  }
 }
 
 export function getLanguage() {
@@ -142,5 +176,5 @@ export function setLanguage(language) {
 }
 
 export function t(language, key) {
-  return translations[language]?.[key] || translations.EN[key] || key
+  return globalOverrides[language]?.[key] || translations[language]?.[key] || translations.EN[key] || key
 }

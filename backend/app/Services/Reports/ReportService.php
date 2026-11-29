@@ -44,7 +44,6 @@ class ReportService
                 'status' => 'submitted',
                 'consent_given_at' => Arr::get($draft, 'consent_given_at'),
                 'submitted_at' => now(),
-                'retention_delete_at' => now()->addDays(config('shukta.retention_days', 90)),
             ]);
 
             return [

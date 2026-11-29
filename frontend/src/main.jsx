@@ -14,6 +14,7 @@ import AdminDashboard from './AdminDashboard.jsx'
 import './index.css'
 import { initializeTheme } from './theme'
 import ThemeToggle from './ThemeToggle.jsx'
+import { loadGlobalTranslations } from './i18n'
 
 initializeTheme()
 
@@ -31,9 +32,12 @@ if (path === '/accept-invitation') Component = AcceptInvitation
 if (path === '/case-detail') Component = CaseDetail
 if (path === '/admin') Component = AdminDashboard
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <Component />
-    <ThemeToggle />
-  </React.StrictMode>
-)
+const root = ReactDOM.createRoot(document.getElementById('root'))
+loadGlobalTranslations().then(() => {
+  root.render(
+    <React.StrictMode>
+      <Component />
+      <ThemeToggle />
+    </React.StrictMode>,
+  )
+})

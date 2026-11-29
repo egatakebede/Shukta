@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\AdminInvitation;
 use App\Models\User;
+use App\Services\PlatformEmailSender;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
@@ -14,30 +16,221 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:255'],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+        if (User::query()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
+            return response()->json(['message' => 'An account already exists for this email.'], 422);
+        }
+
+        $sendResponse = $this->sendReporterOtp($email, 'signup');
+        if ($sendResponse === null) {
+            return response()->json(['message' => 'If this address can receive email, a verification code has been sent.']);
+        }
+        if ($sendResponse instanceof JsonResponse) {
+            return $sendResponse;
+        }
+
+        DB::table('reporter_email_otps')->updateOrInsert(
+            ['email' => $email, 'purpose' => 'signup'],
+            [
+                'code_hash' => $this->hashOtp($sendResponse),
+                'expires_at' => now()->addMinutes(10),
+                'attempts' => 0,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        );
+
+        return response()->json(['message' => 'If this address can receive email, a verification code has been sent.']);
+    }
+
+    public function verifyRegistration(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'code' => ['required', 'digits:6'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => $validated['password'],
-            'role' => 'reporter',
-            'is_active' => true,
-        ]);
+        $email = strtolower(trim($validated['email']));
+        $result = DB::transaction(function () use ($validated, $email) {
+            $otp = DB::table('reporter_email_otps')
+                ->where('email', $email)
+                ->where('purpose', 'signup')
+                ->lockForUpdate()
+                ->first();
 
-        $token = $user->createToken('shukta-reporter')->plainTextToken;
+            if (! $this->otpCanBeUsed($otp, $validated['code'])) {
+                return null;
+            }
+
+            if (User::query()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
+                return false;
+            }
+
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $email,
+                'password' => $validated['password'],
+                'role' => 'reporter',
+                'is_active' => true,
+            ]);
+            $user->forceFill(['email_verified_at' => now()])->save();
+
+            DB::table('reporter_email_otps')->where('id', $otp->id)->delete();
+
+            return $user;
+        });
+
+        if ($result === null) {
+            return response()->json(['message' => 'The verification code is invalid or expired.'], 422);
+        }
+        if ($result === false) {
+            return response()->json(['message' => 'An account already exists for this email.'], 409);
+        }
+
+        $token = $result->createToken('shukta-reporter')->plainTextToken;
 
         return response()->json([
             'token' => $token,
             'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $user->role,
+                'id' => $result->id,
+                'name' => $result->name,
+                'email' => $result->email,
+                'role' => $result->role,
                 'organization_id' => null,
             ],
         ], 201);
+    }
+
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+        $user = User::query()
+            ->whereRaw('LOWER(email) = ?', [$email])
+            ->where('role', 'reporter')
+            ->where('is_active', true)
+            ->first();
+
+        if ($user) {
+            $sendResponse = $this->sendReporterOtp($email, 'password_reset');
+            if ($sendResponse === null) {
+                return response()->json(['message' => 'If an active reporter account exists for this address, a password reset code has been sent.']);
+            }
+            if ($sendResponse instanceof JsonResponse) {
+                return $sendResponse;
+            }
+
+            DB::table('reporter_email_otps')->updateOrInsert(
+                ['email' => $email, 'purpose' => 'password_reset'],
+                [
+                    'code_hash' => $this->hashOtp($sendResponse),
+                    'expires_at' => now()->addMinutes(10),
+                    'attempts' => 0,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+            );
+        }
+
+        return response()->json(['message' => 'If an active reporter account exists for this address, a password reset code has been sent.']);
+    }
+
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'code' => ['required', 'digits:6'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+        $updated = DB::transaction(function () use ($validated, $email) {
+            $otp = DB::table('reporter_email_otps')
+                ->where('email', $email)
+                ->where('purpose', 'password_reset')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $this->otpCanBeUsed($otp, $validated['code'])) {
+                return false;
+            }
+
+            $user = User::query()
+                ->whereRaw('LOWER(email) = ?', [$email])
+                ->where('role', 'reporter')
+                ->where('is_active', true)
+                ->first();
+
+            if (! $user) {
+                return false;
+            }
+
+            $user->update(['password' => $validated['password']]);
+            $user->tokens()->delete();
+            DB::table('reporter_email_otps')->where('id', $otp->id)->delete();
+
+            return true;
+        });
+
+        if (! $updated) {
+            return response()->json(['message' => 'The reset code is invalid or expired.'], 422);
+        }
+
+        return response()->json(['message' => 'Password updated. You can now sign in.']);
+    }
+
+    private function sendReporterOtp(string $email, string $purpose): string|JsonResponse|null
+    {
+        $recentOtp = DB::table('reporter_email_otps')
+            ->where('email', $email)
+            ->where('purpose', $purpose)
+            ->where('created_at', '>', now()->subSeconds(60))
+            ->exists();
+        if ($recentOtp) {
+            return null;
+        }
+
+        $code = (string) random_int(100000, 999999);
+        $subject = $purpose === 'signup' ? 'Your Shukta verification code' : 'Your Shukta password reset code';
+        $purposeText = $purpose === 'signup' ? 'verify your email address' : 'reset your password';
+        $sent = app(PlatformEmailSender::class)->send(
+            $email,
+            $subject,
+            "Use this code to {$purposeText}: {$code}\n\nThis code expires in 10 minutes. If you did not request it, you can ignore this email.",
+        );
+        if (! $sent) {
+            return response()->json(['message' => 'Could not send the email right now. Please try again later.'], 503);
+        }
+
+        return $code;
+    }
+
+    private function hashOtp(string $code): string
+    {
+        return hash_hmac('sha256', $code, (string) config('app.key'));
+    }
+
+    private function otpCanBeUsed(?object $otp, string $code): bool
+    {
+        if (! $otp || $otp->attempts >= 5 || now()->greaterThanOrEqualTo($otp->expires_at)) {
+            return false;
+        }
+
+        if (! hash_equals($otp->code_hash, $this->hashOtp($code))) {
+            DB::table('reporter_email_otps')->where('id', $otp->id)->increment('attempts');
+
+            return false;
+        }
+
+        return true;
     }
 
     public function login(Request $request): JsonResponse

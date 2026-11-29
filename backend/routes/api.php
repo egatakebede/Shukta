@@ -7,9 +7,13 @@ use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
+Route::post('/auth/register/verify', [AuthController::class, 'verifyRegistration'])->middleware('throttle:10,1');
+Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
+Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1');
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
-Route::post('/auth/accept-invitation', [AuthController::class, 'acceptInvitation']);
+Route::post('/auth/accept-invitation', [AuthController::class, 'acceptInvitation'])->middleware('throttle:10,1');
+Route::get('/translations', [AdminController::class, 'translations']);
 
 Route::post('/telegram/webhook', [\App\Http\Controllers\BotController::class, 'telegram']);
 Route::post('/ussd', [\App\Http\Controllers\BotController::class, 'ussd']);
@@ -36,4 +40,12 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/admin/overview', [AdminController::class, 'overview']);
     Route::post('/admin/invitations', [AdminController::class, 'invite'])->middleware('throttle:10,1');
+    Route::get('/admin/staff', [AdminController::class, 'staff']);
+    Route::post('/admin/users/{user}/revoke', [AdminController::class, 'revokeUser']);
+    Route::patch('/admin/organizations/{organization}/status', [AdminController::class, 'updateOrganizationStatus']);
+    Route::get('/admin/referrals', [AdminController::class, 'referrals']);
+    Route::get('/admin/audit-logs', [AdminController::class, 'auditLogs']);
+    Route::get('/admin/settings', [AdminController::class, 'settings']);
+    Route::put('/admin/settings', [AdminController::class, 'updateSettings']);
+    Route::post('/admin/force-logout', [AdminController::class, 'forceLogout']);
 });

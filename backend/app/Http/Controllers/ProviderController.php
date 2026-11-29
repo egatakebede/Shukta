@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\CaseEvent;
 use App\Models\Consent;
+use App\Models\AuditLog;
+use App\Models\Organization;
+use App\Models\PlatformSetting;
 use App\Models\Provider;
 use App\Models\Report;
 use Illuminate\Http\JsonResponse;
@@ -38,6 +41,7 @@ class ProviderController extends Controller
 
     public function inbox(Request $request): JsonResponse
     {
+        $this->authorizeProvider($request);
         $user = $request->user();
         abort_unless($user->organization_id, 403, 'No organization is assigned.');
 
@@ -110,9 +114,19 @@ class ProviderController extends Controller
             'status' => ['required', 'in:submitted,referred,in_contact,closed'],
         ]);
 
+        $closedAt = $validated['status'] === 'closed'
+            ? ($report->closed_at ?? now())
+            : null;
+        $retentionDeleteAt = $validated['status'] === 'closed'
+            ? ($report->retention_delete_at ?? $closedAt->copy()->addDays(
+                (int) PlatformSetting::valueFor('retention_days', config('shukta.retention_days', 90))
+            ))
+            : null;
+
         $report->update([
             'status' => $validated['status'],
-            'closed_at' => $validated['status'] === 'closed' ? now() : null,
+            'closed_at' => $closedAt,
+            'retention_delete_at' => $retentionDeleteAt,
         ]);
 
         CaseEvent::create([
@@ -145,16 +159,44 @@ class ProviderController extends Controller
             'payload' => ['consent_id' => $consent->id],
         ]);
 
+        AuditLog::create([
+            'actor_id' => $request->user()->id,
+            'actor_email' => $request->user()->email,
+            'action' => 'contact_revealed',
+            'subject_type' => 'report',
+            'subject_id' => (string) $report->id,
+            'case_code' => $report->case_code,
+            'ip_hash' => $request->ip()
+                ? hash_hmac('sha256', $request->ip(), (string) config('app.key'))
+                : null,
+        ]);
+
         return response()->json(['phone' => $report->contact_phone]);
     }
 
     private function authorizeReportAccess(Request $request, Report $report): void
     {
+        $this->authorizeProvider($request);
+
         abort_unless($request->user()->organization_id, 403);
 
         abort_unless(Consent::where('report_id', $report->id)
             ->where('organization_id', $request->user()->organization_id)
             ->whereNull('withdrawn_at')
             ->exists(), 403);
+    }
+
+    private function authorizeProvider(Request $request): void
+    {
+        $user = $request->user();
+        abort_unless($user->role === 'provider_staff' && $user->is_active && $user->organization_id, 403);
+        abort_unless(
+            Organization::query()
+                ->whereKey($user->organization_id)
+                ->where('status', 'approved')
+                ->exists(),
+            403,
+            'Your organization is not currently approved.'
+        );
     }
 }
