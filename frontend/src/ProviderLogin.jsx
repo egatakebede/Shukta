@@ -58,13 +58,13 @@ export default function ProviderLogin() {
       {/* Left Column: Calming Illustration (Hidden on Mobile) */}
       <aside className="hidden lg:flex flex-col justify-between p-8 bg-light-surface-container-low border-r border-light-outline-variant">
         <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-light-secondary text-[24px]">menu_book</span>
+          <img src="/logo.png" alt="" className="h-10 w-10 rounded-full object-cover" />
           <span className="text-xl font-semibold text-light-on-surface">Wellness Journal</span>
         </div>
 
         <div className="max-w-md mx-auto flex flex-col gap-6 text-center">
-          <div className="w-full h-64 bg-light-surface-container flex items-center justify-center rounded-2xl border border-light-outline-variant">
-            <span className="text-light-secondary font-medium">Calming Illustration Placeholder</span>
+          <div className="w-full h-64 bg-white flex items-center justify-center rounded-2xl border border-light-outline-variant overflow-hidden">
+            <img src="/logo.png" alt="Shukta logo" className="h-full w-full object-contain" />
           </div>
           <h2 className="text-2xl font-bold text-light-on-surface">Supporting women safely.</h2>
           <p className="text-sm text-light-on-surface-variant">
@@ -83,7 +83,7 @@ export default function ProviderLogin() {
           
           <div className="flex lg:hidden items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-light-secondary text-[24px]">menu_book</span>
+              <img src="/logo.png" alt="" className="h-9 w-9 rounded-full object-cover" />
               <span className="text-lg font-semibold">Wellness Journal</span>
             </div>
           </div>

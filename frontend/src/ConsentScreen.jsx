@@ -4,6 +4,7 @@ import { apiFetch } from './api'
 export default function ConsentScreen() {
   const [showExitToast, setShowExitToast] = useState(false)
   const [selectedNgo, setSelectedNgo] = useState(null)
+  const [evidenceWarning] = useState(() => sessionStorage.getItem('shukta_evidence_warning') || '')
   
   const [shareOptions, setShareOptions] = useState({
     description: true,
@@ -83,6 +84,14 @@ export default function ConsentScreen() {
       </header>
 
       <main className="flex-1 px-4 py-6 flex flex-col gap-4 overflow-y-auto">
+        <div className="rounded-md border border-green-300 bg-green-50 p-3 text-sm text-green-900">
+          Your report has been submitted and saved. Choosing an organization to share it with is optional.
+        </div>
+        {evidenceWarning && (
+          <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            {evidenceWarning}
+          </div>
+        )}
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-bold text-light-on-surface">Who should see this report?</h1>
           <p className="text-base text-light-on-surface-variant">We only show organizations that currently have space to help you.</p>
@@ -107,6 +116,9 @@ export default function ConsentScreen() {
             </button>
           ))}
         </div>
+        <a href="/confirmation" className="min-h-[48px] flex items-center justify-center rounded-md border border-light-outline-variant bg-white px-4 py-3 text-center font-semibold text-light-primary">
+          Continue without sharing
+        </a>
       </main>
 
       {/* Modal */}
