@@ -207,6 +207,101 @@ class ExampleTest extends TestCase
         ]);
     }
 
+    public function test_reporter_can_view_and_update_owned_report(): void
+    {
+        $reporter = User::factory()->create([
+            'role' => 'reporter',
+            'is_active' => true,
+        ]);
+
+        $report = Report::create([
+            'reporter_id' => $reporter->id,
+            'case_code' => 'SHK-DASH-01',
+            'case_code_hash' => hash('sha256', 'SHK-DASH-01'),
+            'case_secret_hash' => hash('sha256', 'secret'),
+            'channel' => 'pwa',
+            'abuse_type' => 'harassment',
+            'status' => 'submitted',
+            'contact_method' => 'platform',
+            'safe_time' => 'none',
+            'submitted_at' => now(),
+        ]);
+
+        Sanctum::actingAs($reporter);
+
+        $this->getJson("/api/my-reports/{$report->id}")
+            ->assertOk()
+            ->assertJsonPath('case_code', 'SHK-DASH-01');
+
+        $this->patchJson("/api/my-reports/{$report->id}/contact", [
+            'contact_method' => 'sms',
+            'contact_phone' => '+251911000000',
+            'safe_time' => 'evening',
+        ])->assertOk();
+
+        $report->refresh();
+        $this->assertSame('sms', $report->contact_method);
+        $this->assertSame('+251911000000', $report->contact_phone);
+        $this->assertSame('evening', $report->safe_time);
+    }
+
+    public function test_reporter_can_withdraw_consent(): void
+    {
+        $reporter = User::factory()->create(['role' => 'reporter', 'is_active' => true]);
+        $organization = Organization::create(['name' => 'Safe Organization', 'type' => 'ngo', 'status' => 'approved']);
+        $provider = Provider::create([
+            'organization_id' => $organization->id,
+            'name' => 'Safe Provider',
+            'service_type' => 'counselling',
+            'region' => 'Sidama',
+            'languages' => ['en'],
+        ]);
+        $report = Report::create([
+            'reporter_id' => $reporter->id,
+            'case_code' => 'SHK-WITHDRAW-01',
+            'case_code_hash' => hash('sha256', 'SHK-WITHDRAW-01'),
+            'case_secret_hash' => hash('sha256', 'secret'),
+            'channel' => 'pwa',
+            'abuse_type' => 'harassment',
+            'status' => 'referred',
+        ]);
+        $consent = Consent::create([
+            'report_id' => $report->id,
+            'organization_id' => $organization->id,
+            'provider_id' => $provider->id,
+            'items_shown' => ['description'],
+            'items_agreed' => ['description'],
+            'agreed_at' => now(),
+        ]);
+
+        Sanctum::actingAs($reporter);
+
+        $this->postJson("/api/my-reports/{$report->id}/consent/withdraw", [
+            'consent_id' => $consent->id,
+        ])->assertOk();
+
+        $this->assertNotNull($consent->fresh()->withdrawn_at);
+    }
+
+    public function test_reporter_cannot_view_another_reporters_report(): void
+    {
+        $owner = User::factory()->create(['role' => 'reporter', 'is_active' => true]);
+        $other = User::factory()->create(['role' => 'reporter', 'is_active' => true]);
+        $report = Report::create([
+            'reporter_id' => $owner->id,
+            'case_code' => 'SHK-PRIVATE-01',
+            'case_code_hash' => hash('sha256', 'SHK-PRIVATE-01'),
+            'case_secret_hash' => hash('sha256', 'secret'),
+            'channel' => 'pwa',
+            'abuse_type' => 'harassment',
+            'status' => 'submitted',
+        ]);
+
+        Sanctum::actingAs($other);
+
+        $this->getJson("/api/my-reports/{$report->id}")->assertForbidden();
+    }
+
     public function test_provider_can_login_and_receive_a_bearer_token(): void
     {
         $user = User::factory()->create([

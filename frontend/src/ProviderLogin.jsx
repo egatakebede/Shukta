@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { apiFetch } from './api'
+import { getLanguage, t } from './i18n'
 
 export default function ProviderLogin() {
+  const [lang] = useState(getLanguage)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -51,7 +53,7 @@ export default function ProviderLogin() {
       
       {showExitToast && (
         <div className="fixed top-16 right-6 z-50 px-4 py-2 rounded-full bg-light-inverse-surface text-white font-semibold text-sm shadow-lg">
-          Exiting securely...
+          {t(lang, 'quickExit')}
         </div>
       )}
 
@@ -66,14 +68,14 @@ export default function ProviderLogin() {
           <div className="w-full h-64 bg-white flex items-center justify-center rounded-2xl border border-light-outline-variant overflow-hidden">
             <img src="/logo.png" alt="Shukta logo" className="h-full w-full object-contain" />
           </div>
-          <h2 className="text-2xl font-bold text-light-on-surface">Supporting women safely.</h2>
+          <h2 className="text-2xl font-bold text-light-on-surface">{t(lang, 'supportingSafely')}</h2>
           <p className="text-sm text-light-on-surface-variant">
-            Authorized NGO staff and administrators can access their secure case dashboard here.
+            {t(lang, 'providerDescription')}
           </p>
         </div>
 
         <div className="text-xs text-light-outline">
-          Wellness Journal Provider Portal
+          {t(lang, 'providerPortal')}
         </div>
       </aside>
 
@@ -90,12 +92,12 @@ export default function ProviderLogin() {
 
           <div className="flex justify-between items-start">
             <div>
-              <h1 className="text-2xl font-bold text-light-on-surface">Provider Login</h1>
-              <p className="text-sm text-light-on-surface-variant mt-1">For authorized NGO staff only.</p>
+              <h1 className="text-2xl font-bold text-light-on-surface">{t(lang, 'providerLogin')}</h1>
+              <p className="text-sm text-light-on-surface-variant mt-1">{t(lang, 'providerLoginSubtitle')}</p>
             </div>
             <button onClick={handleQuickExit} className="flex items-center gap-1 min-h-[48px] px-3 rounded-md border border-light-outline hover:bg-gray-50">
               <span className="material-symbols-outlined text-[18px]">close</span>
-              <span className="text-sm font-semibold">Quick Exit</span>
+              <span className="text-sm font-semibold">{t(lang, 'quickExit')}</span>
             </button>
           </div>
 
@@ -108,7 +110,7 @@ export default function ProviderLogin() {
           <form onSubmit={handleLogin} className="flex flex-col gap-4">
             {/* Email */}
             <div className="flex flex-col gap-1">
-              <label className="text-sm font-semibold text-light-on-surface">Email Address</label>
+              <label className="text-sm font-semibold text-light-on-surface">{t(lang, 'emailAddress')}</label>
               <input 
                 type="email" 
                 value={email}
@@ -120,7 +122,7 @@ export default function ProviderLogin() {
 
             {/* Password */}
             <div className="flex flex-col gap-1">
-              <label className="text-sm font-semibold text-light-on-surface">Password</label>
+              <label className="text-sm font-semibold text-light-on-surface">{t(lang, 'password')}</label>
               <div className="relative">
                 <input 
                   type={showPassword ? 'text' : 'password'} 
@@ -147,12 +149,12 @@ export default function ProviderLogin() {
               disabled={loading}
               className="w-full min-h-[48px] flex items-center justify-center px-6 py-3 mt-2 rounded-md bg-light-primary text-white font-semibold hover:bg-light-primary-container transition-colors disabled:opacity-70"
             >
-              {loading ? 'Authenticating...' : 'Log In'}
+              {loading ? t(lang, 'authenticating') : t(lang, 'login')}
             </button>
           </form>
 
           <p className="text-center text-sm mt-4">
-            <a href="/" className="text-light-primary hover:underline">← Back to Public Form</a>
+            <a href="/" className="text-light-primary hover:underline">{t(lang, 'backPublic')}</a>
           </p>
         </div>
       </main>

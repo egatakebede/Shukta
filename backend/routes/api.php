@@ -20,6 +20,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/my-reports', [AuthController::class, 'myReports']);
+    Route::get('/my-reports/{report}', [AuthController::class, 'reportDetail']);
+    Route::patch('/my-reports/{report}/contact', [AuthController::class, 'updateReportContact']);
+    Route::post('/my-reports/{report}/consent/withdraw', [AuthController::class, 'withdrawConsent']);
+    Route::post('/my-reports/{report}/evidence', [EvidenceController::class, 'storeForReporter']);
 
     Route::get('/provider/cases', [ProviderController::class, 'inbox']);
     Route::get('/provider/cases/{report}', [ProviderController::class, 'caseDetail']);

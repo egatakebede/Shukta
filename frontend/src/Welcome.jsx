@@ -21,7 +21,7 @@ export default function Welcome() {
       {/* Quick Exit Toast */}
       {showToast && (
         <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-light-inverse-surface text-light-inverse-on-surface font-semibold text-sm shadow-lg">
-          Exiting securely...
+          {t(lang, 'quickExit')}
         </div>
       )}
 
@@ -84,7 +84,7 @@ export default function Welcome() {
         </div>
 
         <div className="text-center">
-          <p className="text-sm font-semibold text-light-primary mb-2">Sidama Region</p>
+          <p className="text-sm font-semibold text-light-primary mb-2">{t(lang, 'sidamaRegion')}</p>
           <h1 className="text-3xl font-bold mb-4 text-light-on-surface">{t(lang, 'title')}</h1>
           <p className="text-base text-light-outline mb-8 leading-relaxed">
             {t(lang, 'subtitle')}

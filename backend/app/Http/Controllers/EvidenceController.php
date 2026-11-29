@@ -61,6 +61,48 @@ class EvidenceController extends Controller
         return response()->json(['evidence_id' => $evidence->id], 201);
     }
 
+    public function storeForReporter(Request $request, Report $report): JsonResponse
+    {
+        abort_unless($report->reporter_id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'type' => ['required', 'in:screenshot,photo,voice,link,text'],
+            'file' => ['required_if:type,screenshot,photo,voice', 'nullable', 'file', 'max:10240', 'mimetypes:audio/webm,audio/ogg,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,image/jpeg,image/png,image/webp,application/pdf,video/mp4'],
+            'link_url' => ['nullable', 'url', 'max:2048'],
+            'text' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $evidence = EvidenceFile::create([
+            'report_id' => $report->id,
+            'type' => $validated['type'],
+            'link_url' => $validated['link_url'] ?? null,
+            'captured_at' => now(),
+        ]);
+
+        if ($request->hasFile('file')) {
+            $file = $request->file('file');
+            $disk = Storage::disk('evidence');
+            $path = $disk->putFile("reports/{$report->id}", $file, ['visibility' => 'private']);
+
+            $evidence->update([
+                'disk_path' => $path,
+                'original_filename' => $file->getClientOriginalName(),
+                'mime_type' => $file->getMimeType(),
+                'size_bytes' => $file->getSize(),
+                'sha256_hash' => hash_file('sha256', $file->getRealPath()),
+            ]);
+        }
+
+        CaseEvent::create([
+            'report_id' => $report->id,
+            'actor_type' => 'survivor',
+            'event_type' => 'evidence_added',
+            'payload' => ['evidence_id' => $evidence->id, 'type' => $evidence->type],
+        ]);
+
+        return response()->json(['evidence_id' => $evidence->id], 201);
+    }
+
     public function download(Request $request, Report $report, EvidenceFile $evidence): StreamedResponse|JsonResponse
     {
         $user = $request->user();
