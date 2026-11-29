@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AdminInvitation;
+use App\Models\Report;
 use App\Models\User;
 use App\Services\PlatformEmailSender;
 use Illuminate\Http\JsonResponse;
@@ -266,7 +267,7 @@ class AuthController extends Controller
         $reports = $request->user()->reports()
             ->latest('submitted_at')
             ->get()
-            ->map(fn($report) => [
+            ->map(fn ($report) => [
                 'id' => $report->id,
                 'case_code' => $report->case_code,
                 'type' => $report->abuse_type,
@@ -278,7 +279,7 @@ class AuthController extends Controller
         return response()->json($reports);
     }
 
-    public function reportDetail(Request $request, \App\Models\Report $report): JsonResponse
+    public function reportDetail(Request $request, Report $report): JsonResponse
     {
         abort_unless($report->reporter_id === $request->user()->id, 403);
 
@@ -321,7 +322,7 @@ class AuthController extends Controller
         ]);
     }
 
-    public function updateReportContact(Request $request, \App\Models\Report $report): JsonResponse
+    public function updateReportContact(Request $request, Report $report): JsonResponse
     {
         abort_unless($report->reporter_id === $request->user()->id, 403);
 
@@ -340,7 +341,7 @@ class AuthController extends Controller
         return response()->json(['message' => 'Contact preferences updated.']);
     }
 
-    public function withdrawConsent(Request $request, \App\Models\Report $report): JsonResponse
+    public function withdrawConsent(Request $request, Report $report): JsonResponse
     {
         abort_unless($report->reporter_id === $request->user()->id, 403);
 

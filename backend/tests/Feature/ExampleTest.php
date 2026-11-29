@@ -10,13 +10,14 @@ use App\Models\Provider;
 use App\Models\Report;
 use App\Models\User;
 use App\Models\UssdSession;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
-use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
@@ -148,7 +149,7 @@ class ExampleTest extends TestCase
     public function test_telegram_start_sends_clickable_language_menu(): void
     {
         config(['services.telegram.bot_token' => 'test-token']);
-        \Illuminate\Support\Facades\Http::fake();
+        Http::fake();
 
         $this->postJson('/api/telegram/webhook', [
             'message' => [
@@ -157,7 +158,7 @@ class ExampleTest extends TestCase
             ],
         ])->assertOk()->assertJson(['ok' => true]);
 
-        \Illuminate\Support\Facades\Http::assertSent(function ($request) {
+        Http::assertSent(function ($request) {
             return str_ends_with($request->url(), '/sendMessage')
                 && (string) $request['chat_id'] === '123456'
                 && isset($request['reply_markup']['inline_keyboard']);

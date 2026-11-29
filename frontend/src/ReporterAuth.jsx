@@ -84,18 +84,6 @@ export default function ReporterAuth() {
     }
   }
 
-  const changeMode = (nextMode) => {
-    setMode(nextMode)
-    setStage('request')
-    setPassword('')
-    setPasswordConfirmation('')
-    setCode('')
-    setError(null)
-    setNotice(null)
-  }
-
-  const title = mode === 'forgot' ? t(lang, 'resetPassword') : t(lang, 'trackReports')
-
   const resendCode = async () => {
     setLoading(true)
     setError(null)
@@ -108,6 +96,20 @@ export default function ReporterAuth() {
       setLoading(false)
     }
   }
+
+  const changeMode = (nextMode) => {
+    setMode(nextMode)
+    setStage('request')
+    setPassword('')
+    setPasswordConfirmation('')
+    setCode('')
+    setError(null)
+    setNotice(null)
+  }
+
+  const title = mode === 'forgot'
+    ? t(lang, 'resetPassword')
+    : t(lang, 'trackReports')
 
   return (
     <main className="min-h-screen w-full max-w-md mx-auto flex flex-col bg-light-surface text-light-on-surface px-4 py-8">
