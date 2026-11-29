@@ -10,7 +10,10 @@
 <body class="bg-gray-50 min-h-screen text-gray-800">
     <div class="max-w-2xl mx-auto p-4">
         <div class="flex justify-between items-center mb-6">
-            <div class="text-lg font-semibold">{{ $title ?? 'Wellness Journal' }}</div>
+            <div class="flex items-center gap-2 text-lg font-semibold">
+                <img src="{{ asset('logo.png') }}" alt="" class="h-9 w-9 rounded-full object-cover">
+                <span>{{ $title ?? 'Wellness Journal' }}</span>
+            </div>
             <a href="https://www.google.com" class="text-xs text-gray-500 underline">
                 Quick exit
             </a>

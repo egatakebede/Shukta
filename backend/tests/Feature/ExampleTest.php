@@ -39,7 +39,28 @@ class ExampleTest extends TestCase
     {
         $this->get(route('reports.create'))
             ->assertOk()
-            ->assertSee('Submit report');
+            ->assertSee('Submit report')
+            ->assertSee('Required')
+            ->assertSee('Optional');
+    }
+
+    public function test_web_report_submission_shows_confirmation_without_optional_contact_time(): void
+    {
+        $this->post(route('reports.store'), [
+            'language' => 'en',
+            'abuse_type' => 'other',
+            'reporter_is_victim' => '0',
+            'contact_method' => 'platform',
+            'consent' => '1',
+        ])->assertRedirect(route('reports.confirmation'));
+
+        $this->get(route('reports.confirmation'))
+            ->assertOk()
+            ->assertSee('Report submitted')
+            ->assertSee('Case code')
+            ->assertSee('Case secret');
+
+        $this->assertSame(1, Report::query()->count());
     }
 
     public function test_json_report_api_returns_case_details(): void
@@ -62,6 +83,57 @@ class ExampleTest extends TestCase
             ->assertJsonStructure(['report_id', 'case_code', 'case_secret']);
 
         $this->assertSame(1, Report::query()->count());
+    }
+
+    public function test_api_requires_a_phone_number_for_call_or_sms_contact(): void
+    {
+        $this->postJson('/api/reports', [
+            'language' => 'en',
+            'abuse_type' => 'harassment',
+            'reporter_is_victim' => true,
+            'contact_method' => 'sms',
+            'safe_time' => 'morning',
+            'consent' => true,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['contact_phone']);
+
+        $this->assertSame(0, Report::query()->count());
+    }
+
+    public function test_api_stores_phone_contact_details_when_phone_alias_is_used(): void
+    {
+        $response = $this->postJson('/api/reports', [
+            'language' => 'en',
+            'abuse_type' => 'harassment',
+            'reporter_is_victim' => true,
+            'contact_method' => 'phone',
+            'contact_phone' => '+251 911 000 000',
+            'safe_time' => 'morning',
+            'consent' => true,
+        ]);
+
+        $response->assertCreated();
+        $report = Report::query()->findOrFail($response->json('report_id'));
+        $this->assertSame('call', $report->contact_method);
+        $this->assertSame('+251 911 000 000', $report->contact_phone);
+        $this->assertSame('morning', $report->safe_time);
+    }
+
+    public function test_api_allows_optional_safe_time_for_app_only_contact(): void
+    {
+        $response = $this->postJson('/api/reports', [
+            'language' => 'en',
+            'abuse_type' => 'harassment',
+            'reporter_is_victim' => true,
+            'contact_method' => 'platform',
+            'consent' => true,
+        ]);
+
+        $response->assertCreated();
+        $this->assertDatabaseHas('reports', [
+            'id' => $response->json('report_id'),
+            'safe_time' => 'none',
+        ]);
     }
 
     public function test_reporter_can_register_and_receive_a_bearer_token(): void

@@ -28,7 +28,7 @@ export default function Welcome() {
       {/* Header */}
       <header className="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-3 py-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-light-secondary text-xl">📖</span>
+          <img src="/logo.png" alt="" className="h-9 w-9 rounded-full object-cover" />
           <span className="font-bold text-base text-light-on-surface whitespace-nowrap">{t(lang, 'brand')}</span>
         </div>
 
@@ -79,9 +79,8 @@ export default function Welcome() {
       {/* Main Content */}
       <main className="flex-1 flex flex-col justify-center px-4 py-8 gap-8">
         
-        {/* Placeholder for the base64 image */}
-        <div className="w-full h-64 bg-light-surface-container-low rounded-2xl flex items-center justify-center border border-light-outline-variant">
-          <span className="text-light-secondary text-lg font-medium">Calming Illustration</span>
+        <div className="w-full h-64 bg-white rounded-2xl flex items-center justify-center border border-light-outline-variant overflow-hidden">
+          <img src="/logo.png" alt="Shukta logo" className="h-full w-full object-contain" />
         </div>
 
         <div className="text-center">

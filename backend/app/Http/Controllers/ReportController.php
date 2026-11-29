@@ -38,7 +38,7 @@ class ReportController extends Controller
             'reporter_is_victim' => (bool) $data['reporter_is_victim'],
             'contact_method' => $data['contact_method'],
             'contact_phone' => $data['contact_phone'] ?? null,
-            'safe_time' => $data['safe_time'],
+            'safe_time' => $data['safe_time'] ?? 'none',
             'consent_given_at' => now(),
         ]);
 
@@ -60,11 +60,12 @@ class ReportController extends Controller
             default => $data['contact_method'],
         };
 
-        $safeTime = match ($data['safe_time'] ?? 'none') {
+        $safeTimeInput = $data['safe_time'] ?? 'none';
+        $safeTime = match ($safeTimeInput) {
             'Morning (9:00 AM - 12:00 PM)', 'Morning (9:00 AM – 12:00 PM)' => 'morning',
             'Afternoon (2:00 PM - 5:00 PM)', 'Afternoon (2:00 PM – 5:00 PM)' => 'afternoon',
             'Anytime' => 'any',
-            'morning', 'afternoon', 'evening', 'any', 'none' => $data['safe_time'],
+            'morning', 'afternoon', 'evening', 'any', 'none' => $safeTimeInput,
             default => 'none',
         };
 

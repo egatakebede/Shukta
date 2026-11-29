@@ -24,8 +24,8 @@ class StoreReportRequest extends FormRequest
             'reporter_name' => ['nullable', 'string', 'max:200'],
             'reporter_is_victim' => ['required', 'boolean'],
             'contact_method' => ['required', 'in:call,sms,platform,none,app,phone'],
-            'contact_phone' => ['nullable', 'string', 'max:30', 'required_if:contact_method,call,sms'],
-            'safe_time' => ['required', 'string', 'max:100'],
+            'contact_phone' => ['nullable', 'string', 'max:30', 'required_if:contact_method,call,sms,phone'],
+            'safe_time' => ['nullable', 'string', 'max:100', 'required_if:contact_method,call,sms,phone'],
             'consent' => ['accepted'],
         ];
     }

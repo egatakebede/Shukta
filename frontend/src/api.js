@@ -22,7 +22,10 @@ export async function apiFetch(path, options = {}) {
   const data = await response.json().catch(() => null)
 
   if (!response.ok) {
-    const message = data?.message || 'The request could not be completed.'
+    const validationMessages = Object.values(data?.errors || {}).flat()
+    const message = validationMessages.length
+      ? `${data?.message || 'Please review the form.'} ${validationMessages.join(' ')}`
+      : data?.message || 'The request could not be completed.'
     throw new Error(message)
   }
 
