@@ -44,6 +44,10 @@ const translations = {
     emailAddress: 'Email Address', password: 'Password', login: 'Log In', authenticating: 'Authenticating...', backPublic: '← Back to Public Form',
     trackReports: 'Track reports', signUp: 'Sign Up', name: 'Name', email: 'Email', confirmPassword: 'Confirm Password', createAccount: 'Create Account', pleaseWait: 'Please wait...', continueAnonymous: 'Continue anonymously',
     sendCode: 'Send code', verificationCode: 'Email verification code', resendCode: 'Resend code', forgotPassword: 'Forgot password?', backToLogin: 'Back to login', resetPassword: 'Reset password', newPassword: 'New password', otpSent: 'A code has been sent if this address is eligible.', passwordResetSuccess: 'Your password was updated. Please sign in.',
+    faydaDemoButton: 'Preview Fayda verification (Demo)',
+    faydaDemoTitle: 'Fayda verification demo',
+    faydaDemoDescription: 'This preview shows where optional Fayda verification could fit into reporter signup.',
+    faydaDemoNotice: 'Demo only: Shukta is not connected to Fayda. No identity information is requested, checked, or saved.',
     signupSafety: 'Using an email helps you track your case, but anyone with access to your email may see messages from us. We use a neutral sender name. For maximum safety, report anonymously.',
     acceptInvitation: 'Accept invitation', acceptInvitationSubtitle: 'Create your account password.', invitationMissing: 'Invitation token is missing.', fullName: 'Full name', creatingAccount: 'Creating account...'
   },
@@ -89,6 +93,10 @@ const translations = {
     emailAddress: 'ኢሜይል አድራሻ', password: 'የይለፍ ቃል', login: 'ግባ', authenticating: 'በመረጋገጥ ላይ...', backPublic: '← ወደ አደራሽ ቅጽ ተመለስ',
     trackReports: 'ሪፖርቶችን ተከታተዪ', signUp: 'ተመዝገቢ', name: 'ስም', email: 'ኢሜይል', confirmPassword: 'የይለፍ ቃልሽን አረጋግጪ', createAccount: 'መለያ ፍጠሪ', pleaseWait: 'እባክሽ ጠብቂ...', continueAnonymous: 'በስም ሳትገለጺ ቀጥሚ',
     sendCode: 'ኮድ ላክ', verificationCode: 'የኢሜይል ማረጋገጫ ኮድ', resendCode: 'ኮዱን እንደገና ላክ', forgotPassword: 'የይለፍ ቃል ረሱ?', backToLogin: 'ወደ መግቢያ ተመለስ', resetPassword: 'የይለፍ ቃል ዳግም አስጀምር', newPassword: 'አዲስ የይለፍ ቃል', otpSent: 'ለዚህ አድራሻ ኮድ ተልኳል።',     passwordResetSuccess: 'የይለፍ ቃልሽ ተቀይሯል። እባክሽ ግቢ።',    signupSafety: 'ኢሜይል መጠቀም ጉዳይሽን እንድትከታተዪ ይረዳል፣ ነገር ግን ኢሜይልሽን የሚያገኝ ማንኛውም ሰው መልዕክቶቻችንን ሊያይ ይችላል። ለከፍተኛ ደህንነት በስም ሳትገለጺ አስገቢ።',
+    faydaDemoButton: 'የFayda ማረጋገጫ ማሳያ (Demo)',
+    faydaDemoTitle: 'የFayda ማረጋገጫ ማሳያ',
+    faydaDemoDescription: 'ይህ ማሳያ በሪፖርተር ምዝገባ ውስጥ የFayda ማረጋገጫ የት ሊካተት እንደሚችል ያሳያል።',
+    faydaDemoNotice: 'ማሳያ ብቻ፦ Shukta ከFayda ጋር አልተገናኘም። ምንም የመታወቂያ መረጃ አይጠየቅም፣ አይረጋገጥም ወይም አይቀመጥም።',
     acceptInvitation: 'ግብዣን ተቀበሊ', acceptInvitationSubtitle: 'የመለያሽ የይለፍ ቃል ፍጠሪ።', invitationMissing: 'የግብዣ ማስረጃ የለም።', fullName: 'ሙሉ ስም', creatingAccount: 'መለያ እየተፈጠረ ነው...'
   },
   OM: {
@@ -134,6 +142,10 @@ const translations = {
     emailAddress: 'Teessoo imeelii', password: 'Jecha icciitii', login: 'Seeni', authenticating: 'Mirkannee jira...', backPublic: '← Gara Gabaasaa Seensaa Deebi’i',
     trackReports: 'Gabaasota hordofi', signUp: 'Galmaa’i', name: 'Maqaa', email: 'Imeeli', confirmPassword: 'Jecha icciitii mirkaneessi', createAccount: 'Herrega Uumi', pleaseWait: 'Mee eegi...', continueAnonymous: 'Maqaa malee itti fufi',
     sendCode: 'Koodii ergi', verificationCode: 'Koodii mirkaneessaa imeelii', resendCode: 'Koodii irra deebi’ii ergi', forgotPassword: 'Jecha icciitii dagattee?', backToLogin: 'Gara seensaatti deebi’i', resetPassword: 'Jecha icciitii haaromsi', newPassword: 'Jecha icciitii haaraa', otpSent: 'Koodiin teessoo kanaaf ergameera.', passwordResetSuccess: 'Jecha icciitii kee jijjiirte. Mee seeni.',
+    faydaDemoButton: 'Mirkaneessa Fayda ilaali (Demo)',
+    faydaDemoTitle: 'Mirkaneessa Fayda demo',
+    faydaDemoDescription: 'Agarsiisni kun bakka mirkaneessi Fayda filannoo ta’e galmee gabaasaa keessatti itti dabalamu agarsiisa.',
+    faydaDemoNotice: 'Demo qofa: Shukta Fayda waliin hin walqabne. Odeeffannoon eenyummaa hin gaafatamu, hin mirkaneeffamu, hin kuufamus.',
     signupSafety: 'Imeelii fayyadamuun dhimma kee hordofuuf si gargaara; garuu namni imeeli kee argatu ergaa keenya arguu danda’a. Nageenya olaanaaaf maqaa malee gabaasi.',
     acceptInvitation: 'Affeerraa fudhadhu', acceptInvitationSubtitle: 'Jecha icciitii herrega keetiif uumi.', invitationMissing: 'Tokkeen affeerraa hin jiru.', fullName: 'Maqaa guutuu', creatingAccount: 'Herrega uumaa jira...'
   },

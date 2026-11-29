@@ -14,6 +14,7 @@ export default function ReporterAuth() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
+  const [showFaydaDemo, setShowFaydaDemo] = useState(false)
 
   const startReporterSession = (result) => {
     sessionStorage.setItem('shukta_auth_token', result.token)
@@ -109,6 +110,7 @@ export default function ReporterAuth() {
   const changeMode = (nextMode) => {
     setMode(nextMode)
     setStage('request')
+    setShowFaydaDemo(false)
     setPassword('')
     setPasswordConfirmation('')
     setCode('')
@@ -141,6 +143,27 @@ export default function ReporterAuth() {
         <div className="mb-5 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
           {t(lang, 'signupSafety')}
         </div>
+      )}
+
+      {mode === 'signup' && stage === 'request' && (
+        <section className="mb-5">
+          <button
+            type="button"
+            aria-expanded={showFaydaDemo}
+            aria-controls="fayda-demo-panel"
+            onClick={() => setShowFaydaDemo((visible) => !visible)}
+            className="min-h-[44px] w-full rounded-md border border-light-outline-variant px-4 font-semibold text-light-primary hover:bg-light-surface-container-low"
+          >
+            {t(lang, 'faydaDemoButton')}
+          </button>
+          {showFaydaDemo && (
+            <div id="fayda-demo-panel" role="status" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+              <h2 className="mb-2 font-bold">{t(lang, 'faydaDemoTitle')}</h2>
+              <p>{t(lang, 'faydaDemoDescription')}</p>
+              <p className="mt-2 font-semibold">{t(lang, 'faydaDemoNotice')}</p>
+            </div>
+          )}
+        </section>
       )}
 
       {notice && <div role="status" className="mb-4 rounded-md bg-light-primary-container p-3 text-sm text-light-on-primary-container">{notice}</div>}
