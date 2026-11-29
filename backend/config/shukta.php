@@ -6,6 +6,7 @@ return [
     'capacity_stale_hours'  => 48,
     'referral_expiry_hours' => 72,
     'retention_days'        => 90,
+    'reporter_signup_otp_required' => env('REPORTER_SIGNUP_OTP_REQUIRED', true),
     'hotline'               => '7711',
     'channels'              => ['pwa', 'ussd', 'telegram'],
 ];

@@ -14,14 +14,37 @@ class ReporterOtpController extends Controller
 
     public function register(Request $request): JsonResponse
     {
-        $validated = $request->validate([
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
-        ]);
+        ];
+        if (! config('shukta.reporter_signup_otp_required')) {
+            $rules += [
+                'password' => ['required', 'string', 'min:8', 'confirmed'],
+            ];
+        }
+
+        $validated = $request->validate($rules);
 
         $email = strtolower(trim($validated['email']));
         if (User::query()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
+            if (! config('shukta.reporter_signup_otp_required')) {
+                return response()->json(['message' => 'An account already exists for this email.'], 409);
+            }
+
             return $this->genericSignupResponse();
+        }
+
+        if (! config('shukta.reporter_signup_otp_required')) {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $email,
+                'password' => $validated['password'],
+                'role' => 'reporter',
+                'is_active' => true,
+            ]);
+
+            return $this->reporterSessionResponse($user);
         }
 
         $code = $this->sendOtp($email, 'signup');
@@ -75,6 +98,11 @@ class ReporterOtpController extends Controller
             return response()->json(['message' => 'An account already exists for this email.'], 409);
         }
 
+        return $this->reporterSessionResponse($user);
+    }
+
+    private function reporterSessionResponse(User $user): JsonResponse
+    {
         return response()->json([
             'token' => $user->createToken('shukta-reporter')->plainTextToken,
             'user' => [

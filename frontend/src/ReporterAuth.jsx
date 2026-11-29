@@ -15,13 +15,26 @@ export default function ReporterAuth() {
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
 
+  const startReporterSession = (result) => {
+    sessionStorage.setItem('shukta_auth_token', result.token)
+    sessionStorage.setItem('shukta_auth_user', JSON.stringify(result.user))
+    window.location.href = '/my-reports'
+  }
+
   const requestCode = async () => {
     const endpoint = mode === 'signup' ? '/auth/register' : '/auth/forgot-password'
-    const body = mode === 'signup' ? { name, email } : { email }
+    const body = mode === 'signup'
+      ? { name, email, password, password_confirmation: passwordConfirmation }
+      : { email }
     const result = await apiFetch(endpoint, {
       method: 'POST',
       body: JSON.stringify(body),
     })
+
+    if (mode === 'signup' && result.token) {
+      startReporterSession(result)
+      return
+    }
 
     setStage('verify')
     setNotice(result.message || t(lang, 'otpSent'))
@@ -44,9 +57,7 @@ export default function ReporterAuth() {
           throw new Error('Use the staff login page for provider or admin accounts.')
         }
 
-        sessionStorage.setItem('shukta_auth_token', result.token)
-        sessionStorage.setItem('shukta_auth_user', JSON.stringify(result.user))
-        window.location.href = '/my-reports'
+        startReporterSession(result)
         return
       }
 
@@ -65,9 +76,7 @@ export default function ReporterAuth() {
       })
 
       if (mode === 'signup') {
-        sessionStorage.setItem('shukta_auth_token', result.token)
-        sessionStorage.setItem('shukta_auth_user', JSON.stringify(result.user))
-        window.location.href = '/my-reports'
+        startReporterSession(result)
         return
       }
 
@@ -164,6 +173,19 @@ export default function ReporterAuth() {
           </label>
         )}
 
+        {mode === 'signup' && stage === 'request' && (
+          <>
+            <label className="flex flex-col gap-1 text-sm font-semibold">
+              {t(lang, 'newPassword')}
+              <input type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} className="min-h-[48px] rounded-md border border-light-outline-variant px-3 bg-white" />
+            </label>
+            <label className="flex flex-col gap-1 text-sm font-semibold">
+              {t(lang, 'confirmPassword')}
+              <input type="password" autoComplete="new-password" value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} required minLength={8} className="min-h-[48px] rounded-md border border-light-outline-variant px-3 bg-white" />
+            </label>
+          </>
+        )}
+
         {mode !== 'login' && stage === 'verify' && (
           <>
             <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -183,7 +205,7 @@ export default function ReporterAuth() {
             : mode === 'login'
               ? t(lang, 'login')
               : stage === 'request'
-                ? t(lang, 'sendCode')
+                ? mode === 'signup' ? t(lang, 'createAccount') : t(lang, 'sendCode')
                 : mode === 'signup'
                   ? t(lang, 'createAccount')
                   : t(lang, 'resetPassword')}
