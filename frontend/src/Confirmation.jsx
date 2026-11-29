@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { getLanguage, t } from './i18n'
 
 export default function Confirmation() {
+  const [lang] = useState(getLanguage)
   const [showExitToast, setShowExitToast] = useState(false)
   const [copied, setCopied] = useState(false)
   const [caseCode] = useState(() => sessionStorage.getItem('shukta_case_code') || '')
@@ -26,7 +28,7 @@ export default function Confirmation() {
       {/* Quick Exit Toast */}
       {showExitToast && (
         <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-light-inverse-surface text-white font-semibold text-sm shadow-lg">
-          Exiting securely...
+          {t(lang, 'quickExit')}
         </div>
       )}
 
@@ -38,7 +40,7 @@ export default function Confirmation() {
         </div>
         <button onClick={handleQuickExit} className="flex items-center gap-1 min-h-[48px] px-3 rounded-md border border-light-outline hover:bg-gray-50">
           <span className="material-symbols-outlined text-[18px]">close</span>
-          <span className="text-sm font-semibold">Quick Exit</span>
+          <span className="text-sm font-semibold">{t(lang, 'quickExit')}</span>
         </button>
       </header>
 
@@ -51,7 +53,7 @@ export default function Confirmation() {
         </div>
 
         <h1 className="text-2xl font-bold text-light-on-surface text-balance">
-          Your report is safely recorded.
+          {t(lang, 'reportRecorded')}
         </h1>
 
         {/* Code Box */}
@@ -64,7 +66,7 @@ export default function Confirmation() {
             className="min-h-[48px] px-3 rounded-md bg-light-surface-container-low text-light-primary hover:bg-gray-200 flex items-center gap-1 transition-colors"
           >
             <span className="material-symbols-outlined text-[20px]">content_copy</span>
-            <span className="text-sm font-semibold">{copied ? 'Copied' : 'Copy'}</span>
+            <span className="text-sm font-semibold">{copied ? t(lang, 'copied') : t(lang, 'copyCode')}</span>
           </button>
         </div>
 
@@ -72,7 +74,7 @@ export default function Confirmation() {
         <div className="w-full text-left flex items-start gap-2 p-4 rounded-lg bg-light-surface-container-low border border-light-outline-variant">
           <span className="material-symbols-outlined text-light-secondary text-[20px] mt-0.5">warning</span>
           <p className="text-sm text-light-on-surface leading-relaxed">
-            Take a screenshot of this code or write it down. We cannot recover it if you lose it.
+            {t(lang, 'recordWarning')}
           </p>
         </div>
       </main>
@@ -80,7 +82,7 @@ export default function Confirmation() {
       {/* Footer */}
       <footer className="px-4 pb-6 pt-2">
         <a href="/" className="w-full min-h-[48px] flex items-center justify-center px-6 py-3 rounded-md bg-light-primary text-white font-semibold hover:bg-blue-700 transition-colors">
-          Return to Home
+          {t(lang, 'returnHome')}
         </a>
       </footer>
     </div>

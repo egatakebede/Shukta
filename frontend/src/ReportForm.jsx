@@ -40,7 +40,7 @@ export default function ReportForm() {
 
   const startRecording = async () => {
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      setRecordingError('Voice recording is not supported by this browser.')
+      setRecordingError(t(lang, 'recordingUnsupported'))
       return
     }
 
@@ -67,7 +67,7 @@ export default function ReportForm() {
       setRecording(true)
       setRecordingError(null)
     } catch {
-      setRecordingError('Microphone access was denied or unavailable.')
+      setRecordingError(t(lang, 'microphoneDenied'))
     }
   }
 
@@ -84,7 +84,7 @@ export default function ReportForm() {
   const handleNext = async () => {
     if (step < 4) {
       if (step === 1 && !formData.incident) {
-        setError('Choose the type of harm before continuing.')
+        setError(t(lang, 'chooseHarm'))
         return
       }
       setError(null)
@@ -94,18 +94,18 @@ export default function ReportForm() {
 
     const needsPhone = ['phone', 'sms'].includes(formData.contactMethod)
     if (needsPhone && !formData.phone.trim()) {
-      setError('Enter a phone number so we can contact you, or choose app-only support.')
+      setError(t(lang, 'enterPhone'))
       phoneInputRef.current?.focus()
       return
     }
 
     if (!formData.consent) {
-      setError('Please consent to processing this report before submitting.')
+      setError(t(lang, 'consentRequired'))
       return
     }
 
     if (formData.reporterIsVictim === null) {
-      setError('Please tell us whether you are reporting your own experience.')
+      setError(t(lang, 'reporterRequired'))
       return
     }
 
@@ -167,7 +167,7 @@ export default function ReportForm() {
       if (failedUploads.length > 0) {
         sessionStorage.setItem(
           'shukta_evidence_warning',
-          `Your report was submitted, but ${failedUploads.length} attachment${failedUploads.length === 1 ? '' : 's'} could not be uploaded. You can continue without them; do not submit the report again.`,
+          t(lang, 'evidenceUploadWarning'),
         )
       } else {
         sessionStorage.removeItem('shukta_evidence_warning')
@@ -175,7 +175,7 @@ export default function ReportForm() {
 
       window.location.href = '/consent'
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'The report could not be submitted. Please try again.')
+      setError(requestError instanceof Error ? requestError.message : t(lang, 'submissionFailed'))
     } finally {
       setLoading(false)
     }
@@ -188,11 +188,11 @@ export default function ReportForm() {
           <h1 className="text-2xl font-bold text-light-on-surface">{t(lang, 'whatHappened')}</h1>
           <div className="flex flex-col gap-2">
             {[
-              { id: 'online', title: 'Online Abuse', desc: 'Cyberbullying, threats, leaked images', icon: 'language' },
-              { id: 'physical', title: 'Physical Violence', desc: '', icon: 'shield' },
-              { id: 'harassment', title: 'Harassment', desc: 'Street, workplace', icon: 'record_voice_over' },
-              { id: 'property', title: 'Property / Inheritance', desc: '', icon: 'home' },
-              { id: 'other', title: 'Other', desc: '', icon: 'more_horiz' },
+              { id: 'online', title: t(lang, 'incidentOnline'), desc: lang === 'EN' ? 'Cyberbullying, threats, leaked images' : lang === 'AM' ? 'የመስመር ላይ ማስፈራሪያ፣ ማስፈራሪያዎች ወይም ምስሎች' : 'Miidhaa, sodaan, fi suuraa dabarfame', icon: 'language' },
+              { id: 'physical', title: t(lang, 'incidentPhysical'), desc: '', icon: 'shield' },
+              { id: 'harassment', title: t(lang, 'incidentHarassment'), desc: lang === 'EN' ? 'Street, workplace' : lang === 'AM' ? 'መንገድ፣ የሥራ ቦታ' : 'Daandii, bakka hojii', icon: 'record_voice_over' },
+              { id: 'property', title: t(lang, 'incidentProperty'), desc: '', icon: 'home' },
+              { id: 'other', title: t(lang, 'incidentOther'), desc: '', icon: 'more_horiz' },
             ].map((item) => (
               <label 
                 key={item.id}
@@ -217,7 +217,7 @@ export default function ReportForm() {
                 </span>
               </label>
             ))}
-            <p className="text-xs text-light-on-surface-variant">Required. Choose the type that best fits your experience.</p>
+            <p className="text-xs text-light-on-surface-variant">{t(lang, 'required')}. Choose the type that best fits your experience.</p>
           </div>
         </section>
       )
@@ -226,23 +226,23 @@ export default function ReportForm() {
     if (step === 2) {
       return (
         <section className="flex flex-col gap-4 animate-fade-in">
-          <h1 className="text-2xl font-bold text-light-on-surface">Where did this happen?</h1>
-          <p className="text-sm text-light-on-surface-variant">All location details are optional. Skip any detail you do not know or do not want to share.</p>
+          <h1 className="text-2xl font-bold text-light-on-surface">{t(lang, 'whereHappened')}</h1>
+          <p className="text-sm text-light-on-surface-variant">{t(lang, 'locationOptional')}</p>
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
-              <label htmlFor="region" className="text-sm font-semibold">Region <span className="font-normal text-light-on-surface-variant">(Optional)</span></label>
+              <label htmlFor="region" className="text-sm font-semibold">{t(lang, 'region')} <span className="font-normal text-light-on-surface-variant">({t(lang, 'optional')})</span></label>
               <select id="region" value={formData.region} onChange={(e) => updateForm('region', e.target.value)} className="w-full min-h-[48px] px-4 py-3 rounded-md border border-light-outline-variant bg-white">
-                <option value="">Prefer not to say</option>
+                <option value="">{t(lang, 'preferNotSay')}</option>
                 <option value="sidama">Sidama</option>
               </select>
             </div>
             <div className="flex flex-col gap-1">
-              <label htmlFor="zone" className="text-sm font-semibold">Zone / Sub-city <span className="font-normal text-light-on-surface-variant">(Optional)</span></label>
+              <label htmlFor="zone" className="text-sm font-semibold">{t(lang, 'zone')} <span className="font-normal text-light-on-surface-variant">({t(lang, 'optional')})</span></label>
               <select id="zone" value={formData.zone} onChange={(e) => {
                 updateForm('zone', e.target.value)
                 if (e.target.value !== 'hawassa') updateForm('woreda', '')
               }} className="w-full min-h-[48px] px-4 py-3 rounded-md border border-light-outline-variant bg-white">
-                <option value="">Prefer not to say</option>
+                <option value="">{t(lang, 'preferNotSay')}</option>
                 <option value="hawassa">Hawassa</option>
                 <option value="aleta_wondo">Aleta Wondo</option>
                 <option value="boricha">Boricha</option>
@@ -252,14 +252,14 @@ export default function ReportForm() {
               </select>
             </div>
             <div className="flex flex-col gap-1">
-              <label htmlFor="woreda" className="text-sm font-semibold">Woreda <span className="font-normal text-light-on-surface-variant">(Optional)</span></label>
+              <label htmlFor="woreda" className="text-sm font-semibold">{t(lang, 'woreda')} <span className="font-normal text-light-on-surface-variant">({t(lang, 'optional')})</span></label>
               <select id="woreda" value={formData.woreda} onChange={(e) => updateForm('woreda', e.target.value)} disabled={formData.zone !== 'hawassa'} className="w-full min-h-[48px] px-4 py-3 rounded-md border border-light-outline-variant bg-white disabled:bg-gray-100">
-                <option value="">Prefer not to say</option>
+                <option value="">{t(lang, 'preferNotSay')}</option>
                 <option value="03">Hawassa Woreda 03</option>
                 <option value="05">Hawassa Woreda 05</option>
                 <option value="08">Hawassa Woreda 08</option>
               </select>
-              {formData.zone !== 'hawassa' && <p className="text-xs text-light-on-surface-variant">Choose Hawassa above to select a Hawassa woreda.</p>}
+              {formData.zone !== 'hawassa' && <p className="text-xs text-light-on-surface-variant">{t(lang, 'chooseHawassa')}</p>}
             </div>
           </div>
         </section>
@@ -270,22 +270,22 @@ export default function ReportForm() {
       return (
         <section className="flex flex-col gap-4 animate-fade-in">
           <h1 className="text-2xl font-bold text-light-on-surface">{t(lang, 'evidenceTitle')}</h1>
-          <label htmlFor="description" className="text-sm font-semibold">Description <span className="font-normal text-light-on-surface-variant">(Optional)</span></label>
+          <label htmlFor="description" className="text-sm font-semibold">{t(lang, 'description')} <span className="font-normal text-light-on-surface-variant">({t(lang, 'optional')})</span></label>
           <textarea 
             id="description"
             rows="5" 
             maxLength={5000}
             value={formData.description}
             onChange={(e) => updateForm('description', e.target.value)}
-            placeholder="Share as much or as little as you feel comfortable..." 
+            placeholder={t(lang, 'sharePlaceholder')}
             className="w-full p-4 rounded-md border border-light-outline-variant bg-white resize-none"
           ></textarea>
           <p className="text-right text-xs text-light-on-surface-variant">{formData.description.length}/5000 characters</p>
           <div className="p-6 rounded-lg border-2 border-dashed border-light-outline-variant bg-white flex flex-col items-center text-center gap-2">
             <span className="material-symbols-outlined text-light-secondary text-[28px]">cloud_upload</span>
-            <p className="text-sm text-light-on-surface-variant">Upload screenshots, photos, or a voice note. (Optional)</p>
+            <p className="text-sm text-light-on-surface-variant">{t(lang, 'evidenceOptional')}</p>
             <label className="min-h-[48px] px-4 py-2 rounded-md bg-light-surface-container-low text-light-primary font-semibold text-sm cursor-pointer flex items-center">
-              Choose File
+              {t(lang, 'chooseFile')}
               <input
                 type="file"
                 multiple
@@ -312,7 +312,7 @@ export default function ReportForm() {
                 }}
               />
             </label>
-            <p className="text-xs text-light-on-surface-variant">Supported: JPG, PNG, WebP, MP4, PDF, and common audio files. Maximum 10 MB each.</p>
+            <p className="text-xs text-light-on-surface-variant">{t(lang, 'supportedFiles')}</p>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -320,7 +320,7 @@ export default function ReportForm() {
                 className={`min-h-[48px] px-4 py-2 rounded-md border font-semibold text-sm ${recording ? 'border-red-300 bg-red-50 text-red-700' : 'border-light-outline-variant bg-white text-light-primary'}`}
               >
                 <span className="material-symbols-outlined align-middle mr-1 text-[18px]">{recording ? 'stop_circle' : 'mic'}</span>
-                {recording ? 'Stop recording' : 'Record voice note'}
+                {recording ? t(lang, 'stopRecording') : t(lang, 'recordVoice')}
               </button>
             </div>
             {recordingError && (
@@ -334,7 +334,7 @@ export default function ReportForm() {
                 {evidenceFiles.map((file, index) => (
                   <li key={`${file.name}-${index}`} className="flex items-center justify-between gap-2 py-1">
                     <span className="truncate">{file.name}</span>
-                    <button type="button" onClick={() => setEvidenceFiles((current) => current.filter((_, fileIndex) => fileIndex !== index))} className="shrink-0 underline">Remove</button>
+                    <button type="button" onClick={() => setEvidenceFiles((current) => current.filter((_, fileIndex) => fileIndex !== index))} className="shrink-0 underline">{t(lang, 'remove')}</button>
                   </li>
                 ))}
               </ul>
@@ -347,12 +347,12 @@ export default function ReportForm() {
     if (step === 4) {
       return (
         <section className="flex flex-col gap-4 animate-fade-in">
-          <h1 className="text-2xl font-bold text-light-on-surface">How should we contact you? <span className="text-base text-red-700">(Required)</span></h1>
+          <h1 className="text-2xl font-bold text-light-on-surface">{t(lang, 'whereContact')} <span className="text-base text-red-700">({t(lang, 'required')})</span></h1>
           <div className="flex flex-col gap-2">
             {[
-              { id: 'app', title: 'Through this app only (Anonymous)', icon: 'lock' },
-              { id: 'phone', title: 'Phone Call', icon: 'call' },
-              { id: 'sms', title: 'SMS', icon: 'sms' }
+              { id: 'app', title: t(lang, 'appOnly'), icon: 'lock' },
+              { id: 'phone', title: t(lang, 'phoneCall'), icon: 'call' },
+              { id: 'sms', title: t(lang, 'sms'), icon: 'sms' }
             ].map((item) => (
               <div key={item.id}>
                 <label
@@ -366,7 +366,7 @@ export default function ReportForm() {
                 {item.id === 'phone' && ['phone', 'sms'].includes(formData.contactMethod) && (
                   <div className="mt-2 p-4 rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-2">
                     <div className="flex flex-col gap-1">
-                      <label htmlFor="contact-phone" className="text-sm font-semibold">Phone Number <span className="text-red-700">(Required)</span></label>
+                      <label htmlFor="contact-phone" className="text-sm font-semibold">{t(lang, 'phoneNumber')} <span className="text-red-700">({t(lang, 'required')})</span></label>
                       <input 
                         ref={phoneInputRef}
                         id="contact-phone"
@@ -381,7 +381,7 @@ export default function ReportForm() {
                       />
                     </div>
                     <div className="flex flex-col gap-1">
-                      <label htmlFor="safe-time" className="text-sm font-semibold">Safe time to contact <span className="text-red-700">(Required)</span></label>
+                      <label htmlFor="safe-time" className="text-sm font-semibold">{t(lang, 'safeTime')} <span className="text-red-700">({t(lang, 'required')})</span></label>
                       <select 
                         id="safe-time"
                         value={formData.safeTime}
@@ -389,17 +389,17 @@ export default function ReportForm() {
                         required
                         className="w-full min-h-[48px] px-4 py-2 rounded-md border border-light-outline-variant bg-white"
                       >
-                        <option value="morning">Morning (9:00 AM – 12:00 PM)</option>
-                        <option value="afternoon">Afternoon (2:00 PM – 5:00 PM)</option>
-                        <option value="evening">Evening</option>
-                        <option value="any">Any time</option>
+                        <option value="morning">{t(lang, 'morning')}</option>
+                        <option value="afternoon">{t(lang, 'afternoon')}</option>
+                        <option value="evening">{t(lang, 'evening')}</option>
+                        <option value="any">{t(lang, 'anytime')}</option>
                       </select>
                     </div>
                   </div>
                 )}
               </div>
             ))}
-            <p className="text-xs text-light-on-surface-variant">Required. Choose app-only support to remain anonymous and avoid phone contact.</p>
+            <p className="text-xs text-light-on-surface-variant">{t(lang, 'contactRequired')}</p>
             <label className="flex items-start gap-3 p-3 rounded-md border border-light-outline-variant bg-white">
               <input
                 type="checkbox"
@@ -409,11 +409,11 @@ export default function ReportForm() {
                 className="mt-1"
               />
               <span className="text-sm text-light-on-surface">
-                I consent to processing this report for support and follow-up. <span className="font-semibold text-red-700">(Required)</span>
+                {t(lang, 'consentReport')} <span className="font-semibold text-red-700">({t(lang, 'required')})</span>
               </span>
             </label>
             <fieldset className="rounded-md border border-light-outline-variant bg-white p-3">
-              <legend className="px-1 text-sm font-semibold">Are you reporting your own experience? <span className="text-red-700">(Required)</span></legend>
+              <legend className="px-1 text-sm font-semibold">{t(lang, 'ownExperience')} <span className="text-red-700">({t(lang, 'required')})</span></legend>
               <div className="flex flex-col gap-3">
                 <label className="flex items-center gap-2">
                   <input
@@ -423,7 +423,7 @@ export default function ReportForm() {
                     checked={formData.reporterIsVictim === true}
                     onChange={() => updateForm('reporterIsVictim', true)}
                   />
-                  <span className="text-sm">Yes, this is my experience</span>
+                  <span className="text-sm">{t(lang, 'ownExperienceYes')}</span>
                 </label>
                 <label className="flex items-center gap-2">
                   <input
@@ -433,7 +433,7 @@ export default function ReportForm() {
                     checked={formData.reporterIsVictim === false}
                     onChange={() => updateForm('reporterIsVictim', false)}
                   />
-                  <span className="text-sm">No, I am reporting for someone else</span>
+                  <span className="text-sm">{t(lang, 'ownExperienceNo')}</span>
                 </label>
               </div>
             </fieldset>
@@ -447,7 +447,7 @@ export default function ReportForm() {
     <div className="min-h-screen w-full max-w-md mx-auto flex flex-col justify-between bg-light-surface text-light-on-surface relative">
       {showExitToast && (
         <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-light-inverse-surface text-white font-semibold text-sm shadow-lg">
-          Exiting securely...
+          {t(lang, 'quickExit')}
         </div>
       )}
 
@@ -460,13 +460,13 @@ export default function ReportForm() {
         </div>
         <button type="button" onClick={handleQuickExit} className="flex items-center gap-1 min-h-[48px] px-3 rounded-md border border-light-outline hover:bg-gray-50">
           <span className="material-symbols-outlined text-[18px]">close</span>
-          <span className="text-sm font-semibold">Quick Exit</span>
+          <span className="text-sm font-semibold">{t(lang, 'quickExit')}</span>
         </button>
       </header>
 
       <div className="px-4 pt-4 pb-2 bg-white border-b border-light-outline-variant flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-semibold text-light-primary">Step {step} of 4</span>
+          <span className="text-sm font-semibold text-light-primary">{t(lang, 'step')} {step} / 4</span>
         </div>
         <div className="grid grid-cols-4 gap-1">
           {[1, 2, 3, 4].map(i => (
@@ -484,7 +484,7 @@ export default function ReportForm() {
         className="flex flex-1 flex-col"
       >
         <main className="flex-1 px-4 py-6 overflow-y-auto">
-          <p className="mb-4 text-xs text-light-on-surface-variant">Fields marked Required must be completed. All other details are optional.</p>
+          <p className="mb-4 text-xs text-light-on-surface-variant">{t(lang, 'fieldsGuide')}</p>
           {renderStepContent()}
         </main>
 
@@ -500,7 +500,7 @@ export default function ReportForm() {
             aria-busy={loading}
             className="w-full min-h-[48px] flex items-center justify-center px-6 py-3 rounded-md bg-light-primary text-white font-semibold hover:bg-light-primary-container transition-colors disabled:opacity-70"
           >
-            {loading ? 'Submitting report...' : (step === 4 ? t(lang, 'submit') : t(lang, 'continue'))}
+            {loading ? t(lang, 'submitting') : (step === 4 ? t(lang, 'submit') : t(lang, 'continue'))}
           </button>
         </footer>
       </form>
