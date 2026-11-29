@@ -57,6 +57,29 @@ class ReporterOtpTest extends TestCase
         ]);
     }
 
+    public function test_reporter_registration_can_skip_otp_when_configured_for_a_demo(): void
+    {
+        config(['shukta.reporter_signup_otp_required' => false]);
+        Http::fake();
+
+        $this->postJson('/api/auth/register', [
+            'name' => 'Demo Reporter',
+            'email' => 'demo@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertCreated()
+            ->assertJsonStructure(['token', 'user'])
+            ->assertJsonPath('user.role', 'reporter');
+
+        $user = User::query()->where('email', 'demo@example.com')->firstOrFail();
+        $this->assertNull($user->email_verified_at);
+        $this->assertDatabaseMissing('reporter_email_otps', [
+            'email' => $user->email,
+            'purpose' => 'signup',
+        ]);
+        Http::assertNothingSent();
+    }
+
     public function test_reporter_registration_uses_platform_email_settings(): void
     {
         PlatformSetting::setValue('mail_transport', 'resend');
@@ -75,6 +98,7 @@ class ReporterOtpTest extends TestCase
 
     public function test_reporter_can_reset_password_with_email_otp_and_existing_tokens_are_revoked(): void
     {
+        config(['shukta.reporter_signup_otp_required' => false]);
         $reporter = User::factory()->create([
             'email' => 'reporter@example.com',
             'role' => 'reporter',
