@@ -94,6 +94,31 @@ export default function ReporterAuth() {
     setNotice(null)
   }
 
+  const title = mode === 'forgot' ? t(lang, 'resetPassword') : t(lang, 'trackReports')
+
+  const resendCode = async () => {
+    setLoading(true)
+    setError(null)
+    setNotice(null)
+    try {
+      await requestCode()
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const changeMode = (nextMode) => {
+    setMode(nextMode)
+    setStage('request')
+    setPassword('')
+    setPasswordConfirmation('')
+    setCode('')
+    setError(null)
+    setNotice(null)
+  }
+
   const title = mode === 'forgot'
     ? t(lang, 'resetPassword')
     : t(lang, 'trackReports')
@@ -177,18 +202,7 @@ export default function ReporterAuth() {
         </button>
 
         {mode !== 'login' && stage === 'verify' && (
-          <button type="button" disabled={loading} onClick={async () => {
-            setLoading(true)
-            setError(null)
-            setNotice(null)
-            try {
-              await requestCode()
-            } catch (requestError) {
-              setError(requestError.message)
-            } finally {
-              setLoading(false)
-            }
-          }} className="min-h-[44px] text-sm font-semibold text-light-primary underline disabled:opacity-60">
+          <button type="button" disabled={loading} onClick={resendCode} className="min-h-[44px] text-sm font-semibold text-light-primary underline disabled:opacity-60">
             {t(lang, 'resendCode')}
           </button>
         )}
